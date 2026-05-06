@@ -581,7 +581,7 @@ jobs:
           echo "Commit: ${{ github.sha }}"
 
       - name: Notify Slack
-        uses: slackapi/slack-github-action@v1.24.0
+        uses: slackapi/slack-github-action@v3.0.3
         if: always()
         with:
           payload: |
