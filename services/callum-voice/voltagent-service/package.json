@@ -15,7 +15,7 @@
     "dependencies": {
         "@ai-sdk/openai": "^0.0.1",
         "@types/cors": "^2.8.19",
-        "@types/socket.io": "^3.0.1",
+        "@types/socket.io": "^3.0.2",
         "ai": "^6.0.86",
         "axios": "^1.6.0",
         "cors": "^2.8.6",
