@@ -1,0 +1,172 @@
+# Staging Deployment to Railway
+# Triggers on push to develop branch
+# Cost: Uses Railway free tier for staging
+
+name: CD - Staging Deployment
+
+on:
+  push:
+    branches: [ develop ]
+  workflow_dispatch:
+
+env:
+  RAILWAY_SERVICE_NAME: cephly-backend-staging
+  PYTHON_VERSION: '3.11'
+
+jobs:
+  deploy-staging:
+    name: Deploy to Staging
+    runs-on: ubuntu-latest
+    environment: staging
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup Railway CLI
+      run: |
+        npm install -g @railway/cli
+        railway --version
+
+    - name: Deploy Backend to Railway Staging
+      env:
+        RAILWAY_TOKEN: ${{ secrets.RAILWAY_STAGING_TOKEN }}
+      run: |
+        echo "🚀 Deploying backend to Railway staging..."
+        cd backend
+        railway link --project ${{ secrets.RAILWAY_PROJECT_ID }} --service ${{ secrets.RAILWAY_STAGING_SERVICE_ID }}
+        railway up --service ${{ secrets.RAILWAY_STAGING_SERVICE_ID }} --detach
+
+    - name: Set Sentry Release
+      env:
+        SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+        SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+        SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
+      run: |
+        # Create Sentry release
+        export SENTRY_RELEASE="staging@$(git rev-parse --short HEAD)"
+        echo "SENTRY_RELEASE=$SENTRY_RELEASE" >> $GITHUB_ENV
+        echo "📦 Created Sentry release: $SENTRY_RELEASE"
+
+    - name: Update Railway Environment Variables
+      env:
+        RAILWAY_TOKEN: ${{ secrets.RAILWAY_STAGING_TOKEN }}
+      run: |
+        echo "🔧 Updating environment variables..."
+        railway variables --service ${{ secrets.RAILWAY_STAGING_SERVICE_ID }} \
+          --set "SENTRY_RELEASE=$SENTRY_RELEASE" \
+          --set "SENTRY_ENVIRONMENT=staging" \
+          --set "DEBUG=false"
+
+    - name: Wait for Deployment
+      run: |
+        echo "⏳ Waiting for deployment to be ready..."
+        sleep 30
+
+    - name: Run Smoke Tests
+      env:
+        STAGING_URL: ${{ secrets.STAGING_URL }}
+      run: |
+        echo "🧪 Running smoke tests..."
+
+        # Test health endpoint
+        HTTP_STATUS=$(curl -s -o /dev/null -w "%{http_code}" "$STAGING_URL/health" || echo "000")
+        if [ "$HTTP_STATUS" = "200" ]; then
+          echo "✅ Health check passed"
+        else
+          echo "❌ Health check failed with status: $HTTP_STATUS"
+          exit 1
+        fi
+
+        # Test root endpoint
+        HTTP_STATUS=$(curl -s -o /dev/null -w "%{http_code}" "$STAGING_URL/" || echo "000")
+        if [ "$HTTP_STATUS" = "200" ]; then
+          echo "✅ Root endpoint passed"
+        else
+          echo "❌ Root endpoint failed with status: $HTTP_STATUS"
+          exit 1
+        fi
+
+        echo "✅ All smoke tests passed!"
+
+    - name: Notify Slack on Success
+      if: success()
+      uses: slackapi/slack-github-action@v1
+      with:
+        payload: |
+          {
+            "text": "✅ Staging deployment successful!",
+            "blocks": [
+              {
+                "type": "header",
+                "text": {
+                  "type": "plain_text",
+                  "text": "🚀 Staging Deployment Complete"
+                }
+              },
+              {
+                "type": "section",
+                "fields": [
+                  {
+                    "type": "mrkdwn",
+                    "text": "*Branch:*\n${{ github.ref_name }}"
+                  },
+                  {
+                    "type": "mrkdwn",
+                    "text": "*Commit:*\n${{ github.sha }}"
+                  },
+                  {
+                    "type": "mrkdwn",
+                    "text": "*Release:*\n$SENTRY_RELEASE"
+                  },
+                  {
+                    "type": "mrkdwn",
+                    "text": "*URL:*\n${{ secrets.STAGING_URL }}"
+                  }
+                ]
+              }
+            ]
+          }
+      env:
+        SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+
+    - name: Notify Slack on Failure
+      if: failure()
+      uses: slackapi/slack-github-action@v1
+      with:
+        payload: |
+          {
+            "text": "❌ Staging deployment failed!",
+            "blocks": [
+              {
+                "type": "header",
+                "text": {
+                  "type": "plain_text",
+                  "text": "⚠️ Staging Deployment Failed"
+                }
+              },
+              {
+                "type": "section",
+                "fields": [
+                  {
+                    "type": "mrkdwn",
+                    "text": "*Branch:*\n${{ github.ref_name }}"
+                  },
+                  {
+                    "type": "mrkdwn",
+                    "text": "*Commit:*\n${{ github.sha }}"
+                  },
+                  {
+                    "type": "mrkdwn",
+                    "text": "*Workflow:*\n${{ github.workflow }}"
+                  },
+                  {
+                    "type": "mrkdwn",
+                    "text": "*Logs:*\n${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+                  }
+                ]
+              }
+            ]
+          }
+      env:
+        SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}

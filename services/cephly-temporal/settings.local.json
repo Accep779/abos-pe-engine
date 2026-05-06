@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(chmod +x .github/workflows/scripts/migrate-db.sh)",
+      "Bash(git init)",
+      "Bash(git remote add origin https://github.com/Accep779/cephly_Multiagents.git)"
+    ]
+  }
+}

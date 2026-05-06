@@ -1,0 +1,13 @@
+setup.py
+shared_python_models/__init__.py
+shared_python_models.egg-info/PKG-INFO
+shared_python_models.egg-info/SOURCES.txt
+shared_python_models.egg-info/dependency_links.txt
+shared_python_models.egg-info/requires.txt
+shared_python_models.egg-info/top_level.txt
+shared_python_models/middleware/__init__.py
+shared_python_models/middleware/agentic_auth.py
+shared_python_models/models/__init__.py
+shared_python_models/models/agent.py
+shared_python_models/models/deal.py
+shared_python_models/models/workflow.py

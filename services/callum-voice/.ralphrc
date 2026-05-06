@@ -1,0 +1,21 @@
+# Ralph Configuration for LiveKit Sales Agent
+
+PROJECT_NAME="livekit-sales-agent"
+PROJECT_TYPE="python"
+
+# Loop settings
+MAX_CALLS_PER_HOUR=100
+CLAUDE_TIMEOUT_MINUTES=30
+CLAUDE_OUTPUT_FORMAT="json"
+
+# Tool permissions
+ALLOWED_TOOLS="Write,Read,Edit,Bash(git *),Bash(python *),Bash(pytest *),Bash(pip *),Bash(npm *),Bash(docker *),Bash(mkdir *)"
+
+# Session management
+SESSION_CONTINUITY=true
+SESSION_EXPIRY_HOURS=24
+
+# Circuit breaker thresholds
+CB_NO_PROGRESS_THRESHOLD=3
+CB_SAME_ERROR_THRESHOLD=5
+CB_COOLDOWN_MINUTES=30

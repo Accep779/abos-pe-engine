@@ -1,0 +1,274 @@
+name: CI
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+
+env:
+  PYTHON_VERSION: '3.11'
+  NODE_VERSION: '18'
+
+jobs:
+  # Backend Tests and Linting
+  backend-ci:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: cephly_test
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+      redis:
+        image: redis:7
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 6379:6379
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ env.PYTHON_VERSION }}
+        cache: 'pip'
+        cache-dependency-path: backend/requirements.txt
+
+    - name: Install dependencies
+      working-directory: backend
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+        pip install flake8 mypy bandit black isort
+
+    - name: Lint with flake8
+      working-directory: backend
+      run: |
+        flake8 app tests --count --select=E9,F63,F7,F82 --show-source --statistics
+        flake8 app tests --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics
+
+    - name: Check formatting with black
+      working-directory: backend
+      run: black --check app tests || true
+
+    - name: Check imports with isort
+      working-directory: backend
+      run: isort --check-only app tests || true
+
+    - name: Type check with mypy
+      working-directory: backend
+      run: mypy app || true
+
+    - name: Security scan with bandit
+      working-directory: backend
+      run: bandit -r app -f json -o bandit-report.json || true
+
+    - name: Upload bandit report
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: bandit-report
+        path: backend/bandit-report.json
+
+    - name: Run pytest
+      working-directory: backend
+      env:
+        DATABASE_URL: postgresql+asyncpg://test:test@localhost:5432/cephly_test
+        REDIS_URL: redis://localhost:6379/0
+        SECRET_KEY: test-secret-key-for-ci-only
+        APP_ENV: test
+      run: |
+        pytest tests/ -v --tb=short --cov=app --cov-report=xml --cov-report=term
+
+    - name: Upload coverage report
+      uses: codecov/codecov-action@v3
+      if: always()
+      with:
+        files: backend/coverage.xml
+        flags: backend
+        name: backend-coverage
+
+  # Frontend Tests and Linting
+  frontend-ci:
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ env.NODE_VERSION }}
+        cache: 'npm'
+        cache-dependency-path: frontend/package-lock.json
+
+    - name: Install dependencies
+      working-directory: frontend
+      run: npm ci
+
+    - name: Lint with ESLint
+      working-directory: frontend
+      run: npm run lint || true
+
+    - name: Type check with TypeScript
+      working-directory: frontend
+      run: npx tsc --noEmit || true
+
+    - name: Security audit
+      working-directory: frontend
+      run: npm audit --audit-level=moderate || true
+
+    - name: Run Jest tests
+      working-directory: frontend
+      run: npm test -- --coverage --watchAll=false
+
+    - name: Upload coverage report
+      uses: codecov/codecov-action@v3
+      if: always()
+      with:
+        files: frontend/coverage/lcov.info
+        flags: frontend
+        name: frontend-coverage
+
+  # Docker Build Test
+  docker-build:
+    runs-on: ubuntu-latest
+    needs: [backend-ci, frontend-ci]
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v3
+
+    - name: Build backend Docker image
+      uses: docker/build-push-action@v5
+      with:
+        context: ./backend
+        push: false
+        load: true
+        tags: cephly-backend:test
+        cache-from: type=gha
+        cache-to: type=gha,mode=max
+
+    - name: Test backend image
+      run: |
+        docker run --rm cephly-backend:test python -c "import app; print('Backend import OK')"
+
+    - name: Build frontend Docker image
+      uses: docker/build-push-action@v5
+      with:
+        context: ./frontend
+        push: false
+        load: true
+        tags: cephly-frontend:test
+        cache-from: type=gha
+        cache-to: type=gha,mode=max
+
+    - name: Test frontend image
+      run: |
+        docker run --rm cephly-frontend:test node -e "console.log('Frontend Node OK')"
+
+    - name: Run Trivy vulnerability scanner
+      uses: aquasecurity/trivy-action@master
+      with:
+        image-ref: cephly-backend:test
+        format: 'sarif'
+        output: 'trivy-backend-results.sarif'
+        severity: 'CRITICAL,HIGH'
+
+    - name: Upload Trivy scan results
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: trivy-scan-results
+        path: trivy-*.sarif
+
+  # Database Migration Check
+  migration-check:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: cephly_test
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ env.PYTHON_VERSION }}
+        cache: 'pip'
+        cache-dependency-path: backend/requirements.txt
+
+    - name: Install dependencies
+      working-directory: backend
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+
+    - name: Check migration consistency
+      working-directory: backend
+      env:
+        DATABASE_URL: postgresql+asyncpg://test:test@localhost:5432/cephly_test
+      run: |
+        alembic upgrade head --sql > migration.sql
+        echo "Migration SQL generated"
+        cat migration.sql | head -50
+
+    - name: Test migration dry-run
+      working-directory: backend
+      env:
+        DATABASE_URL: postgresql+asyncpg://test:test@localhost:5432/cephly_test
+      run: |
+        alembic upgrade head
+        echo "Migrations applied successfully"
+
+  # Summary
+  ci-summary:
+    runs-on: ubuntu-latest
+    needs: [backend-ci, frontend-ci, docker-build, migration-check]
+    if: always()
+
+    steps:
+    - name: Check all jobs status
+      run: |
+        echo "Backend CI: ${{ needs.backend-ci.result }}"
+        echo "Frontend CI: ${{ needs.frontend-ci.result }}"
+        echo "Docker Build: ${{ needs.docker-build.result }}"
+        echo "Migration Check: ${{ needs.migration-check.result }}"
+
+    - name: Mark as failed if any job failed
+      if: contains(needs.*.result, 'failure')
+      run: |
+        echo "One or more jobs failed"
+        exit 1
+
+    - name: Success
+      run: |
+        echo "✅ All CI checks passed!"

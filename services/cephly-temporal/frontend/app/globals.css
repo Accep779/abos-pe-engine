@@ -1,0 +1,64 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+
+    /* Default (Glass) - Dark blue with transparency */
+    :root, [data-theme='glass'] {
+        --bg-app: 222 47% 11%;
+        --bg-panel: 222 47% 11% / 0.4; /* slate-900/40 */
+        --border-panel: 215 27.9% 16.9% / 0.6; /* slate-800/60 */
+        --bg-input: 217.2 32.6% 17.5% / 0.5; /* slate-800/50 */
+        --backdrop-blur: 24px;
+        --sidebar-bg: 222 47% 8%;
+
+        /* Semantic Mappings for Tailwind */
+        --background: 222 47% 11%;
+        --foreground: 210 40% 98%;
+        --card: 222 47% 11%;
+        --card-foreground: 210 40% 98%;
+        --popover: 222 47% 11%;
+        --popover-foreground: 210 40% 98%;
+        --primary: 217 91% 60%;
+        --primary-foreground: 210 40% 98%;
+        --muted: 217 33% 17%;
+        --muted-foreground: 215 20% 65%;
+        --accent: 217 33% 17%;
+        --accent-foreground: 210 40% 98%;
+        --destructive: 0 62% 30%;
+        --destructive-foreground: 210 40% 98%;
+        --border: 217 33% 17%;
+        --input: 217 33% 17%;
+        --ring: 224 76% 48%;
+    }
+
+    /* Void - Pure black, sharp edges */
+    [data-theme='void'] {
+        --bg-app: 0 0% 0%; /* Pure black */
+        --bg-panel: 220 20% 4% / 1; /* Very dark, opaque */
+        --border-panel: 0 0% 100% / 0.08; /* white/8 */
+        --bg-input: 220 20% 6% / 1;
+        --backdrop-blur: 0px;
+        --sidebar-bg: 0 0% 0%;
+
+        /* Semantic mappings */
+        --background: 0 0% 0%;
+        --foreground: 210 40% 98%;
+        --card: 220 20% 4%;
+        --card-foreground: 210 40% 98%;
+        --popover: 0 0% 0%;
+        --popover-foreground: 210 40% 98%;
+        --border: 0 0% 100% / 0.1;
+    }
+
+    html {
+        background-color: hsl(var(--bg-app));
+    }
+
+    body {
+        @apply text-slate-100;
+        background-color: hsl(var(--bg-app));
+        transition: background-color 0.3s ease;
+    }
+}

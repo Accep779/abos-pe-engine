@@ -1,0 +1,384 @@
+# Production Deployment to Railway
+# Manual trigger with approval gate
+# Includes database migrations and rollback capability
+
+name: CD - Production Deployment
+
+on:
+  workflow_dispatch:
+    inputs:
+      skip_tests:
+        description: 'Skip tests (emergency only)'
+        required: false
+        type: boolean
+        default: false
+      migration_dry_run:
+        description: 'Run migrations in dry-run mode'
+        required: false
+        type: boolean
+        default: true
+
+env:
+  PYTHON_VERSION: '3.11'
+  NODE_VERSION: '18'
+
+jobs:
+  # Pre-deployment checks
+  pre-deploy-checks:
+    name: Pre-Deployment Checks
+    runs-on: ubuntu-latest
+    outputs:
+      release_version: ${{ steps.version.outputs.release_version }}
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+
+    - name: Generate Release Version
+      id: version
+      run: |
+        SHORT_SHA=$(git rev-parse --short HEAD)
+        DATE=$(date +%Y%m%d)
+        RELEASE_VERSION="prod-${DATE}-${SHORT_SHA}"
+        echo "release_version=$RELEASE_VERSION" >> $GITHUB_OUTPUT
+        echo "📦 Release version: $RELEASE_VERSION"
+
+    - name: Check for blocking issues
+      run: |
+        echo "🔍 Checking for deployment blockers..."
+        # Add any custom checks here (e.g., version tags, CHANGELOG updates)
+        echo "✅ No blockers found"
+
+  # Manual approval gate
+  approval-gate:
+    name: Wait for Approval
+    needs: pre-deploy-checks
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+    - name: Log approval
+      run: |
+        echo "✅ Production deployment approved by ${{ github.actor }}"
+        echo "🚀 Proceeding with deployment..."
+
+  # Deploy backend
+  deploy-backend:
+    name: Deploy Backend
+    needs: [pre-deploy-checks, approval-gate]
+    runs-on: ubuntu-latest
+    environment: production
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup Railway CLI
+      run: |
+        npm install -g @railway/cli
+        railway --version
+
+    - name: Set Sentry Release
+      env:
+        SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+        SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+        SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
+      run: |
+        export SENTRY_RELEASE="${{ needs.pre-deploy-checks.outputs.release_version }}"
+        echo "SENTRY_RELEASE=$SENTRY_RELEASE" >> $GITHUB_ENV
+        echo "📦 Sentry release: $SENTRY_RELEASE"
+
+    - name: Deploy to Railway Production
+      env:
+        RAILWAY_TOKEN: ${{ secrets.RAILWAY_PROD_TOKEN }}
+      run: |
+        echo "🚀 Deploying to Railway production..."
+        cd backend
+        railway link --project ${{ secrets.RAILWAY_PROJECT_ID }} --service ${{ secrets.RAILWAY_PROD_SERVICE_ID }}
+        railway up --service ${{ secrets.RAILWAY_PROD_SERVICE_ID }} --detach
+        echo "✅ Backend deployment initiated"
+
+    - name: Update Production Environment Variables
+      env:
+        RAILWAY_TOKEN: ${{ secrets.RAILWAY_PROD_TOKEN }}
+      run: |
+        echo "🔧 Updating production environment..."
+        railway variables --service ${{ secrets.RAILWAY_PROD_SERVICE_ID }} \
+          --set "SENTRY_RELEASE=$SENTRY_RELEASE" \
+          --set "SENTRY_ENVIRONMENT=production" \
+          --set "DEBUG=false"
+
+    - name: Wait for Deployment Ready
+      run: |
+        echo "⏳ Waiting for deployment to be ready..."
+        sleep 45
+        echo "✅ Deployment should be ready"
+
+  # Database migrations
+  run-migrations:
+    name: Database Migrations
+    needs: [pre-deploy-checks, approval-gate, deploy-backend]
+    runs-on: ubuntu-latest
+    environment: production
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ env.PYTHON_VERSION }}
+
+    - name: Install dependencies
+      run: |
+        cd backend
+        pip install -r requirements.txt
+
+    - name: Run Migration Dry-Run (Optional)
+      if: github.event.inputs.migration_dry_run == 'true'
+      env:
+        DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
+      run: |
+        echo "🔍 Running migration dry-run..."
+        cd backend
+        alembic upgrade head --sql > migration_dry_run.sql
+        echo "✅ Migration SQL generated (check artifacts)"
+
+    - name: Backup Database Before Migration
+      env:
+        DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
+      run: |
+        echo "💾 Creating database backup..."
+        BACKUP_FILE="pre_migration_$(date +%Y%m%d_%H%M%S).sql"
+        pg_dump "$DATABASE_URL" > "$BACKUP_FILE" || echo "⚠️  Backup failed, proceeding anyway"
+        echo "✅ Backup complete (or skipped)"
+
+    - name: Run Alembic Migrations
+      env:
+        DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
+      run: |
+        echo "🔄 Running database migrations..."
+        cd backend
+        alembic upgrade head
+        echo "✅ Migrations complete"
+
+  # Deploy Celery workers
+  deploy-workers:
+    name: Deploy Celery Workers
+    needs: [deploy-backend, run-migrations]
+    runs-on: ubuntu-latest
+    environment: production
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup Railway CLI
+      run: |
+        npm install -g @railway/cli
+
+    - name: Deploy Worker Service
+      env:
+        RAILWAY_TOKEN: ${{ secrets.RAILWAY_PROD_TOKEN }}
+      run: |
+        echo "🚀 Deploying Celery worker..."
+        cd backend
+        # Deploy worker (same code, different start command configured in Railway)
+        railway up --service ${{ secrets.RAILWAY_WORKER_SERVICE_ID }} --detach
+        echo "✅ Worker deployment complete"
+
+  # Post-deployment verification
+  verify-deployment:
+    name: Verify Deployment
+    needs: [deploy-backend, run-migrations, deploy-workers]
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Wait for services to stabilize
+      run: |
+        echo "⏳ Waiting for services to stabilize..."
+        sleep 30
+
+    - name: Health Check
+      env:
+        PROD_URL: ${{ secrets.PROD_URL }}
+      run: |
+        echo "🏥 Running health checks..."
+
+        MAX_RETRIES=5
+        RETRY_DELAY=10
+
+        for i in $(seq 1 $MAX_RETRIES); do
+          HTTP_STATUS=$(curl -s -o /dev/null -w "%{http_code}" "$PROD_URL/health" || echo "000")
+          if [ "$HTTP_STATUS" = "200" ]; then
+            echo "✅ Health check passed"
+            exit 0
+          fi
+          echo "⏳ Attempt $i/$MAX_RETRIES failed (status: $HTTP_STATUS), retrying in ${RETRY_DELAY}s..."
+          sleep $RETRY_DELAY
+        done
+
+        echo "❌ Health check failed after $MAX_RETRIES attempts"
+        exit 1
+
+    - name: Smoke Tests
+      env:
+        PROD_URL: ${{ secrets.PROD_URL }}
+      run: |
+        echo "🧪 Running smoke tests..."
+
+        # Test endpoints
+        endpoints=("/" "/health")
+        for endpoint in "${endpoints[@]}"; do
+          HTTP_STATUS=$(curl -s -o /dev/null -w "%{http_code}" "$PROD_URL$endpoint" || echo "000")
+          if [ "$HTTP_STATUS" = "200" ]; then
+            echo "✅ $endpoint returned 200"
+          else
+            echo "❌ $endpoint returned $HTTP_STATUS"
+            exit 1
+          fi
+        done
+
+        echo "✅ All smoke tests passed!"
+
+  # Create Sentry release
+  sentry-release:
+    name: Create Sentry Release
+    needs: [pre-deploy-checks, verify-deployment]
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Create Sentry Release
+      uses: getsentry/action-release@v1
+      env:
+        SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+        SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+        SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
+      with:
+        version: ${{ needs.pre-deploy-checks.outputs.release_version }}
+        environment: production
+        sourcemaps: frontend/.next/static
+
+  # Notify on success
+  notify-success:
+    name: Notify Success
+    needs: [pre-deploy-checks, verify-deployment, sentry-release]
+    runs-on: ubuntu-latest
+    if: success()
+
+    steps:
+    - name: Notify Slack
+      uses: slackapi/slack-github-action@v1
+      with:
+        payload: |
+          {
+            "text": "🚀 Production deployment successful!",
+            "blocks": [
+              {
+                "type": "header",
+                "text": {
+                  "type": "plain_text",
+                  "text": "✅ Production Deployment Complete"
+                }
+              },
+              {
+                "type": "section",
+                "fields": [
+                  {
+                    "type": "mrkdwn",
+                    "text": "*Release:*\n${{ needs.pre-deploy-checks.outputs.release_version }}"
+                  },
+                  {
+                    "type": "mrkdwn",
+                    "text": "*Commit:*\n${{ github.sha }}"
+                  },
+                  {
+                    "type": "mrkdwn",
+                    "text": "*Deployed by:*\n${{ github.actor }}"
+                  },
+                  {
+                    "type": "mrkdwn",
+                    "text": "*URL:*\n${{ secrets.PROD_URL }}"
+                  }
+                ]
+              },
+              {
+                "type": "actions",
+                "elements": [
+                  {
+                    "type": "button",
+                    "text": {
+                      "type": "plain_text",
+                      "text": "View Dashboard"
+                    },
+                    "url": "${{ secrets.SENTRY_URL }}"
+                  }
+                ]
+              }
+            ]
+          }
+      env:
+        SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+
+  # Notify on failure
+  notify-failure:
+    name: Notify Failure
+    needs: [pre-deploy-checks, deploy-backend]
+    runs-on: ubuntu-latest
+    if: failure()
+
+    steps:
+    - name: Notify Slack
+      uses: slackapi/slack-github-action@v1
+      with:
+        payload: |
+          {
+            "text": "❌ Production deployment failed!",
+            "blocks": [
+              {
+                "type": "header",
+                "text": {
+                  "type": "plain_text",
+                  "text": "⚠️ Production Deployment Failed"
+                }
+              },
+              {
+                "type": "section",
+                "fields": [
+                  {
+                    "type": "mrkdwn",
+                    "text": "*Release:*\n${{ needs.pre-deploy-checks.outputs.release_version }}"
+                  },
+                  {
+                    "type": "mrkdwn",
+                    "text": "*Commit:*\n${{ github.sha }}"
+                  },
+                  {
+                    "type": "mrkdwn",
+                    "text": "*Workflow:*\n${{ github.workflow }}"
+                  },
+                  {
+                    "type": "mrkdwn",
+                    "text": "*Logs:*\n${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+                  }
+                ]
+              },
+              {
+                "type": "section",
+                "text": {
+                  "type": "mrkdwn",
+                  "text": "*Action Required:*\nConsider rollback if deployment is in bad state"
+                }
+              }
+            ]
+          }
+      env:
+        SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}

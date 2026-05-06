@@ -1,0 +1,11 @@
+**/node_modules/
+**/.next/
+.next/
+.venv/
+venv/
+__pycache__/
+*.db
+openclaw/
+not_needed_anymore/
+Vate/
+.git/

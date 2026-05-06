@@ -1,0 +1,141 @@
+version: '3.8'
+
+services:
+  # ============================================================================
+  # Infrastructure
+  # ============================================================================
+
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: abos
+      POSTGRES_USER: abos
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-abos_dev_password}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5434:5432"
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U abos -d abos" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - abos-network
+
+  temporal:
+    image: temporalio/auto-setup:latest
+    ports:
+      - "7233:7233"
+    environment:
+      - DB=postgres12
+      - POSTGRES_SEEDS=postgres
+      - POSTGRES_USER=abos
+      - POSTGRES_PWD=${DB_PASSWORD:-abos_dev_password}
+      - DYNAMIC_CONFIG_FILE_PATH=config/dynamicconfig/development-sql.yaml
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - abos-network
+
+  temporal-ui:
+    image: temporalio/ui:latest
+    ports:
+      - "8080:8080"
+    environment:
+      - TEMPORAL_ADDRESS=temporal:7233
+      - TEMPORAL_CORS_ORIGINS=http://localhost:3000,http://localhost:3001
+    depends_on:
+      - temporal
+    networks:
+      - abos-network
+
+  # ============================================================================
+  # Application Services
+  # ============================================================================
+
+  # Next.js Command Center (The Human UI)
+  command-center:
+    build:
+      context: ./apps/command-center
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_ABOS_HUB_URL=http://openclaw-gateway:3001/api/v1
+      - DATABASE_URL=postgresql://abos:${DB_PASSWORD:-abos_dev_password}@postgres:5432/abos
+      - OPENCLAW_API_KEY=${OPENCLAW_API_KEY:-abos_secret_key_123}
+    depends_on:
+      - openclaw-gateway
+      - postgres
+    networks:
+      - abos-network
+
+  # OpenClaw Gateway (The Secretarial Perimeter)
+  openclaw-gateway:
+    build:
+      context: .
+      dockerfile: services/callum-voice/voltagent-service/Dockerfile
+    ports:
+      - "3001:3001"
+    environment:
+      - PORT=3001
+      - CEPHLY_URL=http://cephly-temporal:8000
+      - OPENCLAW_API_KEY=${OPENCLAW_API_KEY:-abos_secret_key_123}
+      - OPENCLAW_PRIVATE_KEY=${OPENCLAW_PRIVATE_KEY:-}
+    depends_on:
+      - cephly-temporal
+      - vate-scraper
+    networks:
+      - abos-network
+
+  # Cephly Backend (The M&A Temporal Backbone)
+  cephly-temporal:
+    build:
+      context: .
+      dockerfile: services/cephly-temporal/backend/Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://abos:${DB_PASSWORD:-abos_dev_password}@postgres:5432/abos
+      - OPENCLAW_HUB_URL=http://openclaw-gateway:3001
+      - TEMPORAL_ADDRESS=temporal:7233
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - DOCUSIGN_API_KEY=${DOCUSIGN_API_KEY:-}
+      - SMTP_HOST=${SMTP_HOST:-}
+      - SMTP_USER=${SMTP_USER:-}
+      - SMTP_PASSWORD=${SMTP_PASSWORD:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      temporal:
+        condition: service_started
+    volumes:
+      - generated_docs:/app/generated_documents
+    networks:
+      - abos-network
+
+  # Vate Scraper (The Radar)
+  vate-scraper:
+    build:
+      context: .
+      dockerfile: services/vate-scraper/backend/Dockerfile
+    ports:
+      - "8001:8001"
+    environment:
+      - CEPHLY_INTAKE_URL=http://cephly-temporal:8000/api/deals/intake
+      - BRIGHTDATA_PROXY_URL=${BRIGHTDATA_PROXY_URL:-}
+      - SCRAPER_MAX_PAGES=${SCRAPER_MAX_PAGES:-3}
+    networks:
+      - abos-network
+
+volumes:
+  pgdata:
+  generated_docs:
+
+
+networks:
+  abos-network:
+    driver: bridge

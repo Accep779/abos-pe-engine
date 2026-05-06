@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Roboto, sans-serif; color: #1a1a1a; line-height: 1.6; }
+        .page { padding: 40px; page-break-after: always; }
+        .header { border-bottom: 3px solid #1976D2; padding-bottom: 20px; margin-bottom: 30px; }
+        .score { font-size: 64px; font-weight: 700; color: #059669; text-align: center; margin: 40px 0; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin: 30px 0; }
+        .card { border: 1px solid #e5e7eb; border-radius: 8px; padding: 20px; background: #fff; }
+        h1 { font-size: 32px; color: #1976D2; }
+        h2 { font-size: 24px; margin: 30px 0 15px; color: #1976D2; border-left: 5px solid #1976D2; padding-left: 15px; }
+        .metric { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #f3f4f6; }
+        .label { color: #6b7280; font-weight: 500; }
+        .value { font-weight: 700; color: #111827; }
+        .synergy { background: #eff6ff; border-left: 4px solid #1976D2; padding: 20px; margin: 20px 0; }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <div class="header">
+            <h1>Strategic M&A Opportunity</h1>
+            <p>Generated: {{ generated_date }}</p>
+        </div>
+        <div class="score">{{ match_score }}%</div>
+        <p style="text-align: center; font-size: 18px;">Strategic Alignment Score</p>
+        <div class="synergy">
+            <h3 style="margin-bottom: 10px;">{{ synergy_type }}</h3>
+            <p>{{ rationale }}</p>
+        </div>
+    </div>
+    <div class="page">
+        <h2>Company Profiles</h2>
+        <div class="grid">
+            <div class="card">
+                <h3>Target (Seller)</h3>
+                <div class="metric"><span class="label">Industry</span><span class="value">{{ seller.industry }}</span></div>
+                <div class="metric"><span class="label">Revenue</span><span class="value">${{ "{:,.1f}".format(seller.revenue / 1e6) }}M</span></div>
+                <p style="margin-top: 15px; font-size: 14px; color: #4B5563;">{{ seller.narrative }}</p>
+            </div>
+            <div class="card">
+                <h3>Acquirer (Buyer)</h3>
+                <div class="metric"><span class="label">Industry</span><span class="value">{{ buyer.industry }}</span></div>
+                <div class="metric"><span class="label">Cash Position</span><span class="value">${{ "{:,.1f}".format(buyer.cash / 1e6) }}M</span></div>
+                <p style="margin-top: 15px; font-size: 14px; color: #4B5563;">{{ buyer.narrative }}</p>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

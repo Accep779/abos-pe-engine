@@ -1,0 +1,68 @@
+# FastAPI
+fastapi>=0.109.0
+uvicorn[standard]>=0.27.0
+gunicorn>=21.2.0
+
+# Async database
+SQLAlchemy[asyncio]>=2.0.25
+asyncpg>=0.29.0
+alembic>=1.13.1
+
+# Redis
+redis>=5.0.1
+
+# Authentication
+python-jose[cryptography]>=3.3.0
+passlib[argon2]>=1.7.4
+PyJWT>=2.8.0
+
+# Pydantic
+pydantic>=2.5.3
+pydantic-settings>=2.1.0
+email-validator>=2.1.0
+
+# HTTP client
+httpx>=0.26.0
+aiohttp>=3.9.1
+
+# WebSocket
+websockets>=12.0
+
+# Twilio
+twilio>=8.11.0
+
+# LiveKit
+livekit>=0.9.1
+livekit-agents>=0.8.0
+
+# AI Services
+openai>=1.8.0
+deepgram-sdk>=3.0.0
+elevenlabs>=0.2.26
+
+# CRM Integrations
+hubspot-api-client>=8.0.0
+aiosqlite>=0.17.0
+requests>=2.31.0
+
+# Monitoring
+sentry-sdk[fastapi]>=1.39.2
+
+# Testing
+pytest>=7.4.4
+pytest-asyncio>=0.23.3
+pytest-cov>=4.1.0
+httpx>=0.26.0
+respx>=0.20.2
+
+
+# Utilities
+python-multipart>=0.0.6
+python-dotenv>=1.0.0
+structlog>=23.2.0
+prometheus-client>=0.19.0
+psutil>=5.9.8
+cryptography>=42.0.0
+
+# aBOS Shared Models
+-e ../../packages/shared-python-models

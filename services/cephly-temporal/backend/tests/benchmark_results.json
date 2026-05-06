@@ -1,0 +1,29 @@
+[
+  {
+    "case_id": "case-001",
+    "passed": false,
+    "result": {
+      "status": "error",
+      "case_id": "case-001",
+      "message": "Error code: 404 - {'type': 'error', 'error': {'type': 'not_found_error', 'message': \"model 'claude-3-haiku-20240307' not found\"}, 'request_id': 'req_97731699e66e52f4d117bbff'}"
+    }
+  },
+  {
+    "case_id": "case-002",
+    "passed": false,
+    "result": {
+      "status": "error",
+      "case_id": "case-002",
+      "message": "Error code: 404 - {'type': 'error', 'error': {'type': 'not_found_error', 'message': \"model 'claude-3-haiku-20240307' not found\"}, 'request_id': 'req_81c61b7775ebc05901e28bc2'}"
+    }
+  },
+  {
+    "case_id": "case-003-corner",
+    "passed": false,
+    "result": {
+      "status": "error",
+      "case_id": "case-003-corner",
+      "message": "Error code: 404 - {'type': 'error', 'error': {'type': 'not_found_error', 'message': \"model 'claude-3-haiku-20240307' not found\"}, 'request_id': 'req_66a851fdee0456f37790811f'}"
+    }
+  }
+]

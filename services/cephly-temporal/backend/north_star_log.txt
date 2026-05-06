@@ -1,0 +1,53 @@
+﻿python : Traceback (most recent call 
+last):
+At line:1 char:1
++ python verify_north_star.py 2>&1 | 
+Out-File -FilePath north_star_log. ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpec 
+   ified: (Traceback (most recent ca  
+  ll last)::String) [], RemoteExcep   
+ tion
+    + FullyQualifiedErrorId : NativeC 
+   ommandError
+ 
+  File "C:\Users\Sagtiyini Gray\Deskto
+p\Nodevs\abos-pe-engine\services\cephl
+y-temporal\backend\verify_north_star.p
+y", line 103, in <module>
+    asyncio.run(verify_north_star())
+    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python313\Lib\asyncio\runne
+rs.py", line 195, in run
+    return runner.run(main)
+           ~~~~~~~~~~^^^^^^
+  File "C:\Python313\Lib\asyncio\runne
+rs.py", line 118, in run
+    return 
+self._loop.run_until_complete(task)
+           
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "C:\Python313\Lib\asyncio\base_
+events.py", line 719, in 
+run_until_complete
+    return future.result()
+           ~~~~~~~~~~~~~^^
+  File "C:\Users\Sagtiyini Gray\Deskto
+p\Nodevs\abos-pe-engine\services\cephl
+y-temporal\backend\verify_north_star.p
+y", line 14, in verify_north_star
+    print("\U0001f31f --- aBOS PE 
+ENGINE: NORTH STAR VERIFICATION --- 
+\U0001f31f")
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python313\Lib\encodings\cp1
+252.py", line 19, in encode
+    return codecs.charmap_encode(input
+,self.errors,encoding_table)[0]
+           ~~~~~~~~~~~~~~~~~~~~~^^^^^^
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+UnicodeEncodeError: 'charmap' codec 
+can't encode character '\U0001f31f' 
+in position 0: character maps to 
+<undefined>

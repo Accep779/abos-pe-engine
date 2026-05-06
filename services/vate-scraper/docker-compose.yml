@@ -1,0 +1,158 @@
+version: '3.8'
+
+services:
+  # Core Database with pgvector
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: vate
+      POSTGRES_USER: vate
+      POSTGRES_PASSWORD: vate_password_change_me
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infrastructure/db/primary/init_replication.sql:/docker-entrypoint-initdb.d/init_replication.sql
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U vate" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    shm_size: 2gb
+    command: >
+      postgres  -c shared_buffers=1GB  -c effective_cache_size=3GB  -c max_connections=100  -c wal_level=replica  -c hot_standby=on  -c max_wal_senders=10  -c max_replication_slots=10  -c hot_standby_feedback=on
+
+  # Read Replica (Streaming Replication)
+  postgres-replica:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: vate
+      POSTGRES_PASSWORD: vate_password_change_me
+    volumes:
+      - pgdata_replica:/var/lib/postgresql/data
+      - ./infrastructure/db/replica/entrypoint.sh:/usr/local/bin/replica-entrypoint.sh
+    ports:
+      - "5433:5432"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    entrypoint: [ "bash", "/usr/local/bin/replica-entrypoint.sh" ]
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U vate" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # Cache & Queue
+  redis:
+    image: redis:7-alpine
+    restart: always
+    volumes:
+      - redisdata:/data
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  # Local AI Engine
+  ollama:
+    image: ollama/ollama:latest
+    restart: always
+    volumes:
+      - ollama_models:/root/.ollama
+    ports:
+      - "11434:11434"
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:11434/api/tags" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    # Note: GPU support should be added manually in prod if RTX 4090 is available
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: 1
+    #           capabilities: [gpu]
+
+    # Load Balancer
+  nginx:
+    image: nginx:latest
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    ports:
+      - "80:80"
+    depends_on:
+      - api
+
+  # Backend API (FastAPI)
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: always
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://vate:vate_password_change_me@postgres/vate
+      - REDIS_URL=redis://redis:6379
+      - OLLAMA_URL=http://ollama:11434
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app
+      - uploads:/app/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: uvicorn api.main:app --host 0.0.0.0 --port 8000 --reload
+
+  # Background Workers (Celery)
+  worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: always
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://vate:vate_password_change_me@postgres/vate
+      - REDIS_URL=redis://redis:6379
+      - OLLAMA_URL=http://ollama:11434
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      ollama:
+        condition: service_healthy
+    volumes:
+      - ./backend:/app
+      - uploads:/app/uploads
+    command: celery -A worker worker -l info --concurrency=4
+
+  # Task Scheduler (Celery Beat)
+  beat:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: always
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://vate:vate_password_change_me@postgres/vate
+      - REDIS_URL=redis://redis:6379
+      - OLLAMA_URL=http://ollama:11434
+    depends_on:
+      - redis
+      - postgres
+    volumes:
+      - ./backend:/app
+    command: celery -A worker beat -l info
+
+volumes:
+  pgdata:
+  pgdata_replica:
+  redisdata:
+  ollama_models:
+  uploads:

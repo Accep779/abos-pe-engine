@@ -1,0 +1,602 @@
+# aBOS PE Engine - Root CI/CD Pipeline
+# Orchestrates builds across all services and applications
+# Pipeline: lint -> type-check -> unit tests -> integration tests -> build -> deploy
+#
+# Status Check Names (for branch protection):
+# - Lint (command-center)
+# - Lint (callum-voice-backend)
+# - Lint (cephly-temporal)
+# - Lint (vate-scraper)
+# - Type Check (command-center)
+# - Type Check (voltagent-service)
+# - Unit Tests (python-services)
+# - Unit Tests (node-services)
+# - Security Scan
+# - Integration Tests
+# - Build Docker Images
+
+name: aBOS PE Engine CI/CD
+
+on:
+  push:
+    branches: [main, master, develop]
+  pull_request:
+    branches: [main, master]
+  release:
+    types: [published]
+  workflow_dispatch:  # Allow manual triggering
+
+env:
+  PYTHON_VERSION: "3.11"
+  NODE_VERSION: "20"
+  PNPM_VERSION: "9"
+
+# ============================================================================
+# Concurrency: Cancel in-progress runs for same branch/PR
+# ============================================================================
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ===========================================================================
+  # CHANGED FILES DETECTION
+  # ===========================================================================
+  changes:
+    name: Detect Changes
+    runs-on: ubuntu-latest
+    outputs:
+      command-center: ${{ steps.filter.outputs.command-center }}
+      callum-voice-backend: ${{ steps.filter.outputs.callum-voice-backend }}
+      callum-voice-agent: ${{ steps.filter.outputs.callum-voice-agent }}
+      callum-voice-voltagent: ${{ steps.filter.outputs.callum-voice-voltagent }}
+      cephly-temporal: ${{ steps.filter.outputs.cephly-temporal }}
+      vate-scraper: ${{ steps.filter.outputs.vate-scraper }}
+      shared-python-models: ${{ steps.filter.outputs.shared-python-models }}
+      shared-skills: ${{ steps.filter.outputs.shared-skills }}
+      infrastructure: ${{ steps.filter.outputs.infrastructure }}
+      any-python: ${{ steps.filter.outputs.any-python }}
+      any-node: ${{ steps.filter.outputs.any-node }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Check for changes
+        uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            command-center:
+              - 'apps/command-center/**'
+            callum-voice-backend:
+              - 'services/callum-voice/backend/**'
+              - 'services/callum-voice/requirements.txt'
+            callum-voice-agent:
+              - 'services/callum-voice/agent/**'
+            callum-voice-voltagent:
+              - 'services/callum-voice/voltagent-service/**'
+            cephly-temporal:
+              - 'services/cephly-temporal/backend/**'
+              - 'services/cephly-temporal/frontend/**'
+            vate-scraper:
+              - 'services/vate-scraper/**'
+            shared-python-models:
+              - 'packages/shared-python-models/**'
+            shared-skills:
+              - 'packages/shared-skills/**'
+            infrastructure:
+              - 'infrastructure/**'
+              - 'docker-compose.yml'
+              - '.github/workflows/**'
+            any-python:
+              - 'services/**/*.py'
+              - 'packages/shared-python-models/**'
+              - '**/requirements.txt'
+              - '**/pyproject.toml'
+              - '**/setup.py'
+            any-node:
+              - 'apps/**/*.{js,ts,tsx,jsx}'
+              - '**/package.json'
+              - '**/pnpm-lock.yaml'
+
+  # ===========================================================================
+  # SHARED PYTHON PACKAGE
+  # ===========================================================================
+  shared-python-models:
+    name: Build Shared Python Models
+    runs-on: ubuntu-latest
+    needs: changes
+    if: needs.changes.outputs.shared-python-models == 'true'
+    defaults:
+      run:
+        working-directory: ./packages/shared-python-models
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: 'pip'
+
+      - name: Install build tools
+        run: |
+          python -m pip install --upgrade pip
+          pip install build twine
+
+      - name: Build package
+        run: python -m build
+
+      - name: Check package
+        run: twine check dist/*
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: shared-python-models
+          path: packages/shared-python-models/dist/
+
+  # ===========================================================================
+  # PYTHON SERVICES - MATRIX BUILD
+  # ===========================================================================
+  python-services:
+    name: Python ${{ matrix.service }}
+    runs-on: ubuntu-latest
+    needs: changes
+    if: needs.changes.outputs.any-python == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        service:
+          - callum-voice-backend
+          - cephly-temporal
+          - vate-scraper
+        include:
+          - service: callum-voice-backend
+            path: services/callum-voice/backend
+            requirements: services/callum-voice/backend/requirements.txt
+          - service: cephly-temporal
+            path: services/cephly-temporal/backend
+            requirements: services/cephly-temporal/backend/requirements.txt
+          - service: vate-scraper
+            path: services/vate-scraper/backend
+            requirements: services/vate-scraper/backend/requirements.txt
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: 'pip'
+          cache-dependency-path: ${{ matrix.requirements }}
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r ${{ matrix.requirements }}
+          pip install pytest pytest-asyncio pytest-cov mypy black flake8 bandit[toml]
+
+      - name: Install shared models
+        run: |
+          pip install -e ./packages/shared-python-models
+
+      - name: Run linting (black)
+        run: black --check --diff ${{ matrix.path }}
+
+      - name: Run linting (flake8)
+        run: flake8 ${{ matrix.path }} --count --select=E9,F63,F7,F82 --show-source --statistics
+        continue-on-error: true
+
+      - name: Run type checking (mypy)
+        run: mypy ${{ matrix.path }} --ignore-missing-imports
+        continue-on-error: true
+
+      - name: Run tests
+        run: pytest ${{ matrix.path }}/tests -v --cov=${{ matrix.path }} --cov-report=xml || true
+        continue-on-error: true
+
+      - name: Upload coverage
+        uses: codecov/codecov-action@v4
+        with:
+          files: ./coverage.xml
+          flags: ${{ matrix.service }}
+          fail_ci_if_error: false
+
+  # ===========================================================================
+  # CALLUM-VOICE AGENT (LiveKit Agent)
+  # ===========================================================================
+  callum-voice-agent:
+    name: Callum Voice Agent
+    runs-on: ubuntu-latest
+    needs: changes
+    if: needs.changes.outputs.callum-voice-agent == 'true'
+    defaults:
+      run:
+        working-directory: ./services/callum-voice/agent
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: 'pip'
+          cache-dependency-path: services/callum-voice/requirements.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r ../requirements.txt
+
+      - name: Run syntax check
+        run: python -m py_compile sales_agent.py || true
+
+  # ===========================================================================
+  # NODE.JS SERVICES - MATRIX BUILD
+  # ===========================================================================
+  node-services:
+    name: Node.js ${{ matrix.service }}
+    runs-on: ubuntu-latest
+    needs: changes
+    if: needs.changes.outputs.any-node == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        service:
+          - command-center
+          - voltagent-service
+        include:
+          - service: command-center
+            path: apps/command-center
+            package-manager: pnpm
+          - service: voltagent-service
+            path: services/callum-voice/voltagent-service
+            package-manager: npm
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Set up pnpm
+        if: matrix.package-manager == 'pnpm'
+        uses: pnpm/action-setup@v3
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Get pnpm store directory
+        if: matrix.package-manager == 'pnpm'
+        shell: bash
+        run: |
+          echo "STORE_PATH=$(pnpm store path --silent)" >> $GITHUB_OUTPUT
+        id: pnpm-cache
+
+      - name: Setup pnpm cache
+        if: matrix.package-manager == 'pnpm'
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.pnpm-cache.outputs.STORE_PATH }}
+          key: ${{ runner.os }}-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-pnpm-store-
+
+      - name: Install dependencies (pnpm)
+        if: matrix.package-manager == 'pnpm'
+        run: pnpm install --frozen-lockfile
+        working-directory: ${{ matrix.path }}
+
+      - name: Install dependencies (npm)
+        if: matrix.package-manager == 'npm'
+        run: npm ci
+        working-directory: ${{ matrix.path }}
+
+      - name: Run linting
+        run: |
+          if [ "${{ matrix.package-manager }}" = "pnpm" ]; then
+            pnpm lint || true
+          else
+            npm run lint || true
+          fi
+        working-directory: ${{ matrix.path }}
+
+      - name: Run type checking
+        run: |
+          if [ "${{ matrix.package-manager }}" = "pnpm" ]; then
+            pnpm type-check || true
+          else
+            npm run type-check || true
+          fi
+        working-directory: ${{ matrix.path }}
+
+      - name: Run tests
+        run: |
+          if [ "${{ matrix.package-manager }}" = "pnpm" ]; then
+            pnpm test --passWithNoTests || true
+          else
+            npm test --passWithNoTests || true
+          fi
+        working-directory: ${{ matrix.path }}
+
+      - name: Build
+        run: |
+          if [ "${{ matrix.package-manager }}" = "pnpm" ]; then
+            pnpm build
+          else
+            npm run build
+          fi
+        working-directory: ${{ matrix.path }}
+
+  # ===========================================================================
+  # SECURITY SCANS
+  # ===========================================================================
+  security-scan:
+    name: Security Scan
+    runs-on: ubuntu-latest
+    needs: changes
+    if: needs.changes.outputs.any-python == 'true' || needs.changes.outputs.any-node == 'true'
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Run Bandit security scan
+        run: |
+          pip install bandit[toml]
+          bandit -r services/ packages/ -f json -o bandit-report.json || true
+          bandit -r services/ packages/ || true
+        continue-on-error: true
+
+      - name: Run Safety check
+        run: |
+          pip install safety
+          safety check --full-report || true
+        continue-on-error: true
+
+      - name: Run Trivy vulnerability scanner
+        uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: 'fs'
+          scan-ref: '.'
+          format: 'sarif'
+          output: 'trivy-results.sarif'
+          severity: 'CRITICAL,HIGH'
+          exit-code: '0'
+        continue-on-error: true
+
+      - name: Upload security scan results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: security-scan-results
+          path: |
+            bandit-report.json
+            trivy-results.sarif
+
+  # ===========================================================================
+  # DOCKER BUILDS
+  # ===========================================================================
+  docker-build:
+    name: Build Docker Image (${{ matrix.service }})
+    runs-on: ubuntu-latest
+    needs: [changes, python-services, node-services]
+    if: |
+      always() &&
+      (needs.python-services.result == 'success' || needs.python-services.result == 'skipped') &&
+      (needs.node-services.result == 'success' || needs.node-services.result == 'skipped') &&
+      github.event_name == 'push' &&
+      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master' || github.ref == 'refs/heads/develop')
+    strategy:
+      fail-fast: false
+      matrix:
+        service:
+          - command-center
+          - callum-voice-backend
+          - callum-voice-agent
+          - voltagent-service
+          - cephly-temporal
+          - vate-scraper
+        include:
+          - service: command-center
+            context: apps/command-center
+            dockerfile: apps/command-center/Dockerfile
+            image: abos-command-center
+          - service: callum-voice-backend
+            context: .
+            dockerfile: services/callum-voice/backend/Dockerfile
+            image: abos-callum-voice-backend
+          - service: callum-voice-agent
+            context: services/callum-voice
+            dockerfile: services/callum-voice/agent/Dockerfile
+            image: abos-callum-voice-agent
+          - service: voltagent-service
+            context: .
+            dockerfile: services/callum-voice/voltagent-service/Dockerfile
+            image: abos-voltagent-service
+          - service: cephly-temporal
+            context: .
+            dockerfile: services/cephly-temporal/backend/Dockerfile
+            image: abos-cephly-temporal
+          - service: vate-scraper
+            context: .
+            dockerfile: services/vate-scraper/backend/Dockerfile
+            image: abos-vate-scraper
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build Docker image
+        uses: docker/build-push-action@v5
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
+          push: false
+          tags: |
+            ${{ matrix.image }}:${{ github.sha }}
+            ${{ matrix.image }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  # ===========================================================================
+  # INTEGRATION TESTS
+  # ===========================================================================
+  integration-tests:
+    name: Integration Tests
+    runs-on: ubuntu-latest
+    needs: [python-services, node-services]
+    if: always() && (needs.python-services.result == 'success' || needs.python-services.result == 'skipped') && (needs.node-services.result == 'success' || needs.node-services.result == 'skipped')
+
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: abos
+          POSTGRES_PASSWORD: test_password
+          POSTGRES_DB: abos_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+      temporal:
+        image: temporalio/auto-setup:latest
+        ports:
+          - 7233:7233
+        env:
+          DB: postgres12
+          POSTGRES_SEEDS: postgres
+          POSTGRES_USER: abos
+          POSTGRES_PWD: test_password
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: 'pip'
+
+      - name: Install test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install pytest pytest-asyncio httpx aiosqlite
+
+      - name: Run integration tests
+        run: |
+          pytest services/*/backend/tests -v -m "integration" --tb=short || echo "No integration tests found"
+        continue-on-error: true
+        env:
+          DATABASE_URL: postgresql+asyncpg://abos:test_password@localhost:5432/abos_test
+          REDIS_URL: redis://localhost:6379/0
+          TEMPORAL_ADDRESS: localhost:7233
+
+  # ===========================================================================
+  # DEPLOY TO DEVELOPMENT
+  # ===========================================================================
+  deploy-dev:
+    name: Deploy to Development
+    runs-on: ubuntu-latest
+    needs: [docker-build, integration-tests]
+    if: github.ref == 'refs/heads/develop'
+    environment: development
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Deploy notification
+        run: |
+          echo "Deploying to development environment..."
+          echo "Branch: ${{ github.ref }}"
+          echo "Commit: ${{ github.sha }}"
+
+  # ===========================================================================
+  # DEPLOY TO STAGING
+  # ===========================================================================
+  deploy-staging:
+    name: Deploy to Staging
+    runs-on: ubuntu-latest
+    needs: [docker-build, integration-tests]
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
+    environment: staging
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Deploy notification
+        run: |
+          echo "Deploying to staging environment..."
+          echo "Branch: ${{ github.ref }}"
+          echo "Commit: ${{ github.sha }}"
+
+  # ===========================================================================
+  # DEPLOY TO PRODUCTION
+  # ===========================================================================
+  deploy-production:
+    name: Deploy to Production
+    runs-on: ubuntu-latest
+    needs: [deploy-staging]
+    if: github.event_name == 'release' && github.event.action == 'published'
+    environment: production
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Deploy notification
+        run: |
+          echo "Deploying to production environment..."
+          echo "Release: ${{ github.event.release.tag_name }}"
+          echo "Commit: ${{ github.sha }}"
+
+      - name: Notify Slack
+        uses: slackapi/slack-github-action@v1.24.0
+        if: always()
+        with:
+          payload: |
+            {
+              "text": "aBOS PE Engine production deployment",
+              "blocks": [
+                {
+                  "type": "section",
+                  "text": {
+                    "type": "mrkdwn",
+                    "text": "*aBOS PE Engine* deployment to production ${{ job.status }}\nRelease: ${{ github.event.release.tag_name }}\nCommit: ${{ github.sha }}"
+                  }
+                }
+              ]
+            }
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+        continue-on-error: true

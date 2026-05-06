@@ -1,0 +1,38 @@
+groups:
+  - name: SystemAlerts
+    rules:
+      - alert: HighMemoryUsage
+        expr: (node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes) / node_memory_MemTotal_bytes > 0.90
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High Memory Usage (> 90%)"
+          description: "System memory usage is at {{ $value | humanizePercentage }}. OOM risk is increasing."
+
+      - alert: HighCPUUsage
+        expr: 100 - (avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 85
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High CPU Usage (> 85%)"
+          description: "CPU usage on {{ $labels.instance }} is consistently high ({{ $value | humanize }}%)."
+
+      - alert: DiskSpaceLow
+        expr: node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"} < 0.10
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Low Disk Space (< 10%)"
+          description: "Root partition on {{ $labels.instance }} is almost full ({{ $value | humanizePercentage }} available)."
+
+      - alert: RedisConnectivityLost
+        expr: up{job="redis"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Redis Exporter Down"
+          description: "Cannot scrape Redis metrics. This usually indicates Redis is unresponsive or the exporter is down."

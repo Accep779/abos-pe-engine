@@ -1,0 +1,19 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python generate_file_index.py)",
+      "Bash(ls -la backend/*.py backend/*.txt backend/requirements.txt)",
+      "Bash(npm install date-fns sonner)",
+      "Bash(python -c \"\nimport sys\nsys.path.insert\\(0, ''.''\\)\n\n# Test imports\ntry:\n    from api.routers.companies import router\n    print\\(''✅ companies router imports OK''\\)\nexcept Exception as e:\n    print\\(f''❌ companies router error: {e}''\\)\n\ntry:\n    from services.csv_importer import CSVImporter, import_companies_from_csv\n    print\\(''✅ csv_importer imports OK''\\)\nexcept Exception as e:\n    print\\(f''❌ csv_importer error: {e}''\\)\n\ntry:\n    from services.matcher import AIBuyerMatcher, get_matcher\n    print\\(''✅ matcher imports OK''\\)\nexcept Exception as e:\n    print\\(f''❌ matcher error: {e}''\\)\n\ntry:\n    from api.routers.review_queue import router\n    print\\(''✅ review_queue router imports OK''\\)\nexcept Exception as e:\n    print\\(f''❌ review_queue error: {e}''\\)\n\ntry:\n    from models import AIRecommendation, DealOpportunity, Company\n    print\\(''✅ models import OK''\\)\nexcept Exception as e:\n    print\\(f''❌ models error: {e}''\\)\n\nprint\\(''\\\\n--- Import checks complete ---''\\)\n\")",
+      "Bash(python -c \"\nimport sys\nsys.path.insert\\(0, ''.''\\)\n\n# Test imports\ntry:\n    from api.routers.companies import router\n    print\\(''[OK] companies router imports OK''\\)\nexcept Exception as e:\n    print\\(f''[ERROR] companies router error: {e}''\\)\n\ntry:\n    from services.csv_importer import CSVImporter, import_companies_from_csv\n    print\\(''[OK] csv_importer imports OK''\\)\nexcept Exception as e:\n    print\\(f''[ERROR] csv_importer error: {e}''\\)\n\ntry:\n    from services.matcher import AIBuyerMatcher, get_matcher\n    print\\(''[OK] matcher imports OK''\\)\nexcept Exception as e:\n    print\\(f''[ERROR] matcher error: {e}''\\)\n\ntry:\n    from api.routers.review_queue import router\n    print\\(''[OK] review_queue router imports OK''\\)\nexcept Exception as e:\n    print\\(f''[ERROR] review_queue error: {e}''\\)\n\ntry:\n    from models import AIRecommendation, DealOpportunity, Company\n    print\\(''[OK] models import OK''\\)\nexcept Exception as e:\n    print\\(f''[ERROR] models error: {e}''\\)\n\nprint\\(''\\\\n--- Import checks complete ---''\\)\n\")",
+      "Bash(npx tsc --noEmit)",
+      "Bash(python -c \"\nfrom api.main import fastapi_app\nfrom fastapi.routing import APIRoute\n\nprint\\(''Registered API Routes:''\\)\nprint\\(''='' * 60\\)\n\nroutes = []\nfor route in fastapi_app.routes:\n    if isinstance\\(route, APIRoute\\):\n        routes.append\\(\\(route.path, route.methods\\)\\)\n\n# Filter for our flow routes\nflow_routes = [r for r in routes if any\\(x in r[0] for x in [''upload'', ''match'', ''review'', ''companies'', ''deals'']\\)]\n\nfor path, methods in sorted\\(flow_routes\\):\n    print\\(f''{path} - {methods}''\\)\n\nprint\\(''='' * 60\\)\nprint\\(f''Total routes: {len\\(routes\\)}''\\)\nprint\\(f''Flow-related routes: {len\\(flow_routes\\)}''\\)\n\")",
+      "Bash(python ..test_flow.py)",
+      "Bash(python test_flow.py)",
+      "Bash(set PYTHONPATH=%CD%)",
+      "Bash(python -c \"import sys; sys.path.insert\\(0, ''.''\\); exec\\(open\\(''../test_flow.py''\\).read\\(\\)\\)\")",
+      "Bash(grep -l \"prefix=\"\"/api\" api/routers/*.py)",
+      "Bash(grep \"APIRouter\\(prefix\" api/routers/*.py)"
+    ]
+  }
+}

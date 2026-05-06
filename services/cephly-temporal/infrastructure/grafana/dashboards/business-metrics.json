@@ -1,0 +1,164 @@
+{
+  "dashboard": {
+    "title": "Cephly - Business Metrics",
+    "uid": "cephly-business-metrics",
+    "description": "Business KPIs: revenue, campaigns, inventory, customer reactivation",
+    "tags": ["cephly", "business", "kpi"],
+    "timezone": "browser",
+    "schemaVersion": 38,
+    "refresh": "1m",
+    "panels": [
+      {
+        "id": 1,
+        "title": "Revenue Today",
+        "type": "stat",
+        "targets": [
+          {
+            "expr": "sum(increase(cephly_campaign_revenue_dollars[1d]))",
+            "legendFormat": "Revenue"
+          }
+        ],
+        "gridPos": {"h": 4, "w": 6, "x": 0, "y": 0},
+        "options": {
+          "colorMode": "value",
+          "graphMode": "area"
+        },
+        "fieldConfig": {
+          "defaults": {
+            "unit": "currencyUSD"
+          }
+        }
+      },
+      {
+        "id": 2,
+        "title": "Campaigns Executed Today",
+        "type": "stat",
+        "targets": [
+          {
+            "expr": "sum(increase(cephly_campaign_executions_total[1d]))",
+            "legendFormat": "Campaigns"
+          }
+        ],
+        "gridPos": {"h": 4, "w": 6, "x": 6, "y": 0}
+      },
+      {
+        "id": 3,
+        "title": "Inventory Value Cleared",
+        "type": "stat",
+        "targets": [
+          {
+            "expr": "sum(increase(cephly_inventory_value_cleared_dollars[1d]))",
+            "legendFormat": "Value"
+          }
+        ],
+        "gridPos": {"h": 4, "w": 6, "x": 12, "y": 0},
+        "fieldConfig": {
+          "defaults": {
+            "unit": "currencyUSD"
+          }
+        }
+      },
+      {
+        "id": 4,
+        "title": "Customer Reactivations",
+        "type": "stat",
+        "targets": [
+          {
+            "expr": "sum(increase(cephly_reactivation_success_total[1d]))",
+            "legendFormat": "Reactivations"
+          }
+        ],
+        "gridPos": {"h": 4, "w": 6, "x": 18, "y": 0}
+      },
+      {
+        "id": 5,
+        "title": "Revenue Over Time",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "sum(rate(cephly_campaign_revenue_dollars[1h])) by (campaign_type)",
+            "legendFormat": "{{campaign_type}}"
+          }
+        ],
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 4},
+        "yaxes": [
+          {"format": "currencyUSD", "label": "Revenue"}
+        ]
+      },
+      {
+        "id": 6,
+        "title": "Campaign Performance",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "sum(rate(cephly_campaign_executions_total[1h])) by (campaign_type, status)",
+            "legendFormat": "{{campaign_type}} - {{status}}"
+          }
+        ],
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 4}
+      },
+      {
+        "id": 7,
+        "title": "Active Campaigns",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "sum(cephly_active_campaigns) by (merchant_id)",
+            "legendFormat": "Merchant {{merchant_id}}"
+          }
+        ],
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 12}
+      },
+      {
+        "id": 8,
+        "title": "Inventory Scans",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "sum(rate(cephly_inventory_scans_total[1h])) by (scan_type)",
+            "legendFormat": "{{scan_type}}"
+          }
+        ],
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 12}
+      },
+      {
+        "id": 9,
+        "title": "Reactivation Funnel",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "sum(rate(cephly_reactivation_journeys_total[1h])) by (stage)",
+            "legendFormat": "{{stage}}"
+          }
+        ],
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 20}
+      },
+      {
+        "id": 10,
+        "title": "Reactivation by Channel",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "sum(rate(cephly_reactivation_success_total[1h])) by (channel)",
+            "legendFormat": "{{channel}}"
+          }
+        ],
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 20}
+      },
+      {
+        "id": 11,
+        "title": "Top Merchants by Revenue",
+        "type": "table",
+        "targets": [
+          {
+            "expr": "topk(10, sum(increase(cephly_campaign_revenue_dollars[1d])) by (merchant_id))",
+            "format": "table",
+            "instant": true
+          }
+        ],
+        "gridPos": {"h": 8, "w": 24, "x": 0, "y": 28}
+      }
+    ]
+  },
+  "overwrite": true
+}

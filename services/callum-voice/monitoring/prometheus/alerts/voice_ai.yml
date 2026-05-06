@@ -1,0 +1,39 @@
+groups:
+  - name: VoiceAIAlerts
+    rules:
+      - alert: HighLLMLatency
+        expr: histogram_quantile(0.99, sum by (le, endpoint) (rate(api_request_duration_seconds_bucket{endpoint=~".*voice.*"}[5m]))) > 1.2
+        for: 2m
+        labels:
+          severity: critical
+          component: llm
+        annotations:
+          summary: "High LLM Latency (P99 > 1.2s)"
+          description: "The P99 latency for voice endpoints is {{ $value }}s, exceeding the 1.2s threshold for acceptable user experience."
+
+      - alert: HighCallErrorRate
+        expr: sum(rate(api_errors_total[5m])) / sum(rate(api_requests_total[5m])) > 0.05
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "High Call Error Rate (> 5%)"
+          description: "The global error rate is {{ $value | humanizePercentage }}, indicating a systemic failure in call processing."
+
+      - alert: AgentHeartbeatLost
+        expr: count(agent_status{status="offline"}) / count(agent_status) > 0.3
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Massive Agent Heartbeat Loss (> 30%)"
+          description: "More than 30% of agents are offline. Check Redis connectivity or worker process health."
+
+      - alert: ErrorBudgetBurnRateHigh
+        expr: sum(rate(api_errors_total[1h])) / sum(rate(api_requests_total[1h])) > 0.01
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Error Budget Burn Rate High"
+          description: "The 1h burn rate is exceeding the 99% SLI threshold. At this rate, the monthly error budget will be exhausted in 3 days."

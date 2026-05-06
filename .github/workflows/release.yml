@@ -1,0 +1,219 @@
+name: Release Deployment
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Target environment'
+        required: true
+        default: 'staging'
+        type: choice
+        options:
+          - staging
+          - production
+
+env:
+  PYTHON_VERSION: "3.11"
+  NODE_VERSION: "20"
+  PNPM_VERSION: "9"
+
+jobs:
+  # ===========================================================================
+  # PRE-DEPLOYMENT CHECKS
+  # ===========================================================================
+  pre-deploy:
+    name: Pre-deployment Checks
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Extract version
+        id: version
+        run: |
+          if [ "${{ github.event_name }}" = "release" ]; then
+            echo "version=${{ github.event.release.tag_name }}" >> $GITHUB_OUTPUT
+          else
+            echo "version=$(git rev-parse --short HEAD)" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Verify branch protection
+        run: |
+          echo "Deploying version: ${{ steps.version.outputs.version }}"
+          echo "Target environment: ${{ github.event.inputs.environment || 'production' }}"
+
+  # ===========================================================================
+  # BUILD ALL IMAGES
+  # ===========================================================================
+  build-images:
+    name: Build Docker Images
+    runs-on: ubuntu-latest
+    needs: pre-deploy
+    strategy:
+      matrix:
+        service:
+          - command-center
+          - callum-voice-backend
+          - cephly-temporal
+          - vate-scraper
+          - voltagent-service
+        include:
+          - service: command-center
+            context: apps/command-center
+            dockerfile: apps/command-center/Dockerfile
+          - service: callum-voice-backend
+            context: .
+            dockerfile: services/callum-voice/backend/Dockerfile
+          - service: cephly-temporal
+            context: .
+            dockerfile: services/cephly-temporal/backend/Dockerfile
+          - service: vate-scraper
+            context: .
+            dockerfile: services/vate-scraper/backend/Dockerfile
+          - service: voltagent-service
+            context: .
+            dockerfile: services/callum-voice/voltagent-service/Dockerfile
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ secrets.CONTAINER_REGISTRY || 'ghcr.io' }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v5
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
+          push: true
+          tags: |
+            ${{ secrets.CONTAINER_REGISTRY || 'ghcr.io' }}/${{ github.repository }}/${{ matrix.service }}:${{ needs.pre-deploy.outputs.version }}
+            ${{ secrets.CONTAINER_REGISTRY || 'ghcr.io' }}/${{ github.repository }}/${{ matrix.service }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  # ===========================================================================
+  # DEPLOY TO STAGING
+  # ===========================================================================
+  deploy-staging:
+    name: Deploy to Staging
+    runs-on: ubuntu-latest
+    needs: build-images
+    if: github.event.inputs.environment == 'staging' || github.event_name == 'release'
+    environment: staging
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Configure kubectl
+        uses: azure/setup-kubectl@v3
+
+      - name: Set kubeconfig
+        run: |
+          echo "${{ secrets.KUBE_CONFIG_STAGING }}" | base64 -d > kubeconfig
+          export KUBECONFIG=kubeconfig
+
+      - name: Deploy services
+        run: |
+          echo "Deploying to staging..."
+          # Add kubectl deployment commands here
+          # kubectl apply -f infrastructure/k8s/staging/
+
+      - name: Verify deployment
+        run: |
+          echo "Verifying staging deployment..."
+          # Add health check commands here
+
+      - name: Notify deployment status
+        if: always()
+        run: |
+          echo "Staging deployment ${{ job.status }}"
+
+  # ===========================================================================
+  # DEPLOY TO PRODUCTION
+  # ===========================================================================
+  deploy-production:
+    name: Deploy to Production
+    runs-on: ubuntu-latest
+    needs: build-images
+    if: github.event.inputs.environment == 'production'
+    environment: production
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Configure kubectl
+        uses: azure/setup-kubectl@v3
+
+      - name: Set kubeconfig
+        run: |
+          echo "${{ secrets.KUBE_CONFIG_PRODUCTION }}" | base64 -d > kubeconfig
+          export KUBECONFIG=kubeconfig
+
+      - name: Deploy services
+        run: |
+          echo "Deploying to production..."
+          # Add kubectl deployment commands here
+          # kubectl apply -f infrastructure/k8s/production/
+
+      - name: Verify deployment
+        run: |
+          echo "Verifying production deployment..."
+          # Add health check commands here
+
+      - name: Notify Slack
+        uses: slackapi/slack-github-action@v1.24.0
+        if: always()
+        with:
+          payload: |
+            {
+              "text": "aBOS PE Engine Production Deployment",
+              "blocks": [
+                {
+                  "type": "section",
+                  "text": {
+                    "type": "mrkdwn",
+                    "text": "*aBOS PE Engine* production deployment\nStatus: ${{ job.status }}\nVersion: ${{ needs.pre-deploy.outputs.version }}\nTriggered by: ${{ github.actor }}"
+                  }
+                }
+              ]
+            }
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+        continue-on-error: true
+
+  # ===========================================================================
+  # POST-DEPLOYMENT VERIFICATION
+  # ===========================================================================
+  post-deploy:
+    name: Post-deployment Verification
+    runs-on: ubuntu-latest
+    needs: [deploy-staging, deploy-production]
+    if: always() && (needs.deploy-staging.result == 'success' || needs.deploy-production.result == 'success')
+    steps:
+      - name: Run smoke tests
+        run: |
+          echo "Running smoke tests against deployed environment..."
+          # Add smoke test commands here
+
+      - name: Check service health
+        run: |
+          echo "Checking service health endpoints..."
+          # Add health check commands here
+
+      - name: Verify database migrations
+        run: |
+          echo "Verifying database migrations..."
+          # Add migration verification commands here

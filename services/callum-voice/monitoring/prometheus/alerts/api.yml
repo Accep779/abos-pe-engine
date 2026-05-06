@@ -1,0 +1,102 @@
+groups:
+  - name: api_alerts
+    interval: 30s
+    rules:
+      # API Error Rate Alert
+      - alert: APIErrorRateHigh
+        expr: rate(http_requests_total{status_code=~"5.."}[5m]) > 0.05
+        for: 5m
+        labels:
+          severity: critical
+          team: backend
+        annotations:
+          summary: "API error rate is high"
+          description: "API error rate is {{ $value }} errors per second"
+
+      # High Latency Alert
+      - alert: APILatencyHigh
+        expr: histogram_quantile(0.95, rate(http_request_duration_seconds_bucket[5m])) > 0.5
+        for: 5m
+        labels:
+          severity: warning
+          team: backend
+        annotations:
+          summary: "API latency is high (p95 > 500ms)"
+          description: "API p95 latency is {{ $value }}s"
+
+      # API Down Alert
+      - alert: APIDown
+        expr: up{job="backend-api"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          team: backend
+        annotations:
+          summary: "API is down"
+          description: "The backend API has been down for more than 1 minute"
+
+      # Database Connection Pool Alert
+      - alert: DatabasePoolExhausted
+        expr: db_connections_active / db_pool_size > 0.9
+        for: 5m
+        labels:
+          severity: warning
+          team: backend
+        annotations:
+          summary: "Database connection pool nearly exhausted"
+          description: "{{ $value }}% of database connections are in use"
+
+      # Redis Down Alert
+      - alert: RedisDown
+        expr: up{job="redis"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          team: backend
+        annotations:
+          summary: "Redis is down"
+          description: "Redis cache has been down for more than 1 minute"
+
+      # Call Failure Rate Alert
+      - alert: CallFailureRateHigh
+        expr: rate(calls_total{status="failed"}[10m]) / rate(calls_total[10m]) > 0.2
+        for: 5m
+        labels:
+          severity: warning
+          team: operations
+        annotations:
+          summary: "Call failure rate is high"
+          description: "{{ $value }}% of calls are failing"
+
+      # Agent Worker Down Alert
+      - alert: AgentWorkerDown
+        expr: up{job="livekit-agent"} == 0
+        for: 2m
+        labels:
+          severity: critical
+          team: operations
+        annotations:
+          summary: "LiveKit Agent worker is down"
+          description: "Agent worker has been down for more than 2 minutes"
+
+      # High Memory Usage Alert
+      - alert: HighMemoryUsage
+        expr: memory_usage_bytes{type="rss"} / (1024 * 1024 * 1024) > 4
+        for: 10m
+        labels:
+          severity: warning
+          team: backend
+        annotations:
+          summary: "High memory usage detected"
+          description: "Memory usage is {{ $value }} GB"
+
+      # Rate Limiting Hits Alert
+      - alert: RateLimitHitsHigh
+        expr: rate(rate_limit_hits_total[5m]) > 10
+        for: 5m
+        labels:
+          severity: info
+          team: backend
+        annotations:
+          summary: "High rate limit hits"
+          description: "{{ $value }} rate limit hits per second"

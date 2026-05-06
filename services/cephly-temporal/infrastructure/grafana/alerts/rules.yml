@@ -1,0 +1,134 @@
+# Grafana Alert Rules
+# Import these to Grafana Cloud alerting
+
+groups:
+  - name: cephly_system_alerts
+    interval: 1m
+    rules:
+      # High Error Rate Alert
+      - alert: HighErrorRate
+        expr: |
+          sum(rate(http_requests_total{job="cephly",status=~"5.."}[5m]))
+          /
+          sum(rate(http_requests_total{job="cephly"}[5m])) > 0.05
+        for: 5m
+        labels:
+          severity: critical
+          team: platform
+        annotations:
+          summary: "High error rate detected"
+          description: "Error rate is above 5% for the last 5 minutes"
+          runbook_url: "https://github.com/cephly/runbooks/blob/main/HIGH_ERROR_RATE.md"
+
+      # High Latency Alert
+      - alert: HighLatency
+        expr: |
+          histogram_quantile(0.95,
+            sum(rate(http_request_duration_seconds_bucket{job="cephly"}[5m])) by (le)
+          ) > 2
+        for: 5m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "High API latency detected"
+          description: "P95 latency is above 2 seconds"
+
+      # Database Connection Issues
+      - alert: DatabaseConnectionFailures
+        expr: |
+          increase(sqlalchemy_connect_total{job="cephly",status="error"}[5m]) > 0
+        for: 2m
+        labels:
+          severity: critical
+          team: platform
+        annotations:
+          summary: "Database connection failures detected"
+          description: "Unable to connect to database"
+
+      # Celery Queue Backlog
+      - alert: CeleryQueueBacklog
+        expr: cephly_queue_size{job="cephly"} > 1000
+        for: 10m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "Celery queue backlog detected"
+          description: "Queue {{ $labels.queue_name }} has {{ $value }} pending tasks"
+
+      # Agent Execution Failures
+      - alert: AgentExecutionFailures
+        expr: |
+          sum(rate(cephly_agent_executions_total{status="error"}[5m]))
+          /
+          sum(rate(cephly_agent_executions_total[5m])) > 0.1
+        for: 5m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "High agent failure rate"
+          description: "Agent failure rate is above 10%"
+
+      # LLM Cost Spike
+      - alert: HighLLMCost
+        expr: |
+          sum(increase(cephly_llm_cost_dollars[1h])) > 50
+        for: 1h
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "High LLM API costs"
+          description: "LLM costs have exceeded $50 in the last hour"
+
+      # Service Down
+      - alert: ServiceDown
+        expr: up{job="cephly"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          team: platform
+        annotations:
+          summary: "Cephly service is down"
+          description: "Service has been down for more than 1 minute"
+
+  - name: cephly_business_alerts
+    interval: 5m
+    rules:
+      # Campaign Execution Stopped
+      - alert: CampaignExecutionStopped
+        expr: |
+          sum(rate(cephly_campaign_executions_total[1h])) == 0
+        for: 30m
+        labels:
+          severity: warning
+          team: business
+        annotations:
+          summary: "No campaigns executed in last hour"
+          description: "Campaign execution may be stuck"
+
+      # Low Reactivation Rate
+      - alert: LowReactivationRate
+        expr: |
+          sum(rate(cephly_reactivation_success_total[1d])) < 1
+        for: 1h
+        labels:
+          severity: info
+          team: business
+        annotations:
+          summary: "Low customer reactivation rate"
+          description: "No successful reactivations in the last 24 hours"
+
+      # Inventory Scan Failures
+      - alert: InventoryScanFailures
+        expr: |
+          sum(rate(cephly_inventory_scans_total[1h])) == 0
+        for: 2h
+        labels:
+          severity: warning
+          team: business
+        annotations:
+          summary: "Inventory scans have stopped"
+          description: "No inventory scans in the last 2 hours"

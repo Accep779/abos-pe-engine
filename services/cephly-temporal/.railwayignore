@@ -1,0 +1,62 @@
+# Railway deployment exclusions
+# Keep this minimal to ensure all needed files are included
+
+# Development
+.git
+.github
+.vscode
+.idea
+*.md
+!README.md
+
+# Testing
+backend/tests/
+frontend/tests/
+frontend/__tests__/
+.pytest_cache/
+.coverage
+coverage/
+htmlcov/
+
+# Documentation (too large)
+docs/
+marketing/
+
+# Local environment
+.env
+.env.local
+.env.*.local
+backend/.env
+frontend/.env
+
+# Node modules (frontend builds separately)
+frontend/node_modules/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.pytest_cache/
+
+# Logs
+*.log
+logs/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Build artifacts
+frontend/.next/
+frontend/out/
+frontend/dist/
+backend/dist/
+build/
+dist/
+
+# Cache
+.mypy_cache/
+.ruff_cache/
+.npm
+.eslintcache

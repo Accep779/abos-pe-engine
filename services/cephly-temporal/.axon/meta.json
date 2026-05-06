@@ -1,0 +1,16 @@
+{
+  "version": "0.2.3",
+  "name": "cephly-temporal",
+  "path": "C:\\Users\\Sagtiyini Gray\\Desktop\\Nodevs\\abos-pe-engine\\services\\cephly-temporal",
+  "stats": {
+    "files": 212,
+    "symbols": 1129,
+    "relationships": 4205,
+    "clusters": 39,
+    "flows": 58,
+    "dead_code": 198,
+    "coupled_pairs": 0,
+    "embeddings": 0
+  },
+  "last_indexed_at": "2026-02-27T15:51:39.970634+00:00"
+}

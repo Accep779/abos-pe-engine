@@ -1,0 +1,65 @@
+# CODEOWNERS - aBOS PE Engine
+# See https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
+
+# =============================================================================
+# Default Owners
+# =============================================================================
+# These owners will be the default for any files not matched by other rules
+* @abos-team/core
+
+# =============================================================================
+# Documentation
+# =============================================================================
+/README.md @abos-team/core
+/docs/ @abos-team/core
+/.github/ @abos-team/devops
+
+# =============================================================================
+# Infrastructure & CI/CD
+# =============================================================================
+/docker-compose.yml @abos-team/devops
+/.github/workflows/ @abos-team/devops
+/infrastructure/ @abos-team/devops
+
+# =============================================================================
+# Shared Packages
+# =============================================================================
+/packages/shared-python-models/ @abos-team/python
+/packages/shared-skills/ @abos-team/python
+
+# =============================================================================
+# Applications
+# =============================================================================
+/apps/command-center/ @abos-team/frontend
+
+# =============================================================================
+# Services - Callum Voice (AI Calling System)
+# =============================================================================
+/services/callum-voice/backend/ @abos-team/python
+/services/callum-voice/agent/ @abos-team/python
+/services/callum-voice/voltagent-service/ @abos-team/node
+
+# =============================================================================
+# Services - Cephly Temporal (Workflow Orchestration)
+# =============================================================================
+/services/cephly-temporal/backend/ @abos-team/python
+/services/cephly-temporal/frontend/ @abos-team/frontend
+
+# =============================================================================
+# Services - Vate Scraper (Data Acquisition)
+# =============================================================================
+/services/vate-scraper/ @abos-team/python
+
+# =============================================================================
+# Configuration Files
+# =============================================================================
+*.py @abos-team/python
+*.ts @abos-team/node @abos-team/frontend
+*.tsx @abos-team/frontend
+*.js @abos-team/node @abos-team/frontend
+*.json @abos-team/core
+*.yaml @abos-team/devops
+*.yml @abos-team/devops
+Dockerfile @abos-team/devops
+requirements.txt @abos-team/python
+package.json @abos-team/node @abos-team/frontend

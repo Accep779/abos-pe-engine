@@ -1,0 +1,16 @@
+[Unit]
+Description=LiveKit AI Sales Agent Worker
+After=network.target
+
+[Service]
+Type=simple
+User=nodevs
+WorkingDirectory=/home/nodevs/livekit-sales-agent/agent
+Environment=PATH=/home/nodevs/.local/bin:/usr/local/bin:/usr/bin
+EnvironmentFile=/home/nodevs/livekit-sales-agent/.env
+ExecStart=/home/nodevs/.local/bin/python3 sales_agent.py start
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

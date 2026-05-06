@@ -1,0 +1,48 @@
+# Grafana Cloud Data Sources Configuration
+# Upload this to your Grafana Cloud instance
+
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    type: prometheus
+    access: proxy
+    url: ${PROMETHEUS_URL}
+    isDefault: true
+    editable: false
+    jsonData:
+      timeInterval: "5s"
+      httpMethod: POST
+    secureJsonData:
+      httpHeaderValue1: ${PROMETHEUS_API_KEY}
+    secureJsonDataEntries:
+      httpHeaderName1: "Authorization"
+
+  - name: Loki
+    type: loki
+    access: proxy
+    url: ${LOKI_URL}
+    editable: false
+    jsonData:
+      timeout: 60
+      maxLines: 1000
+      derivedFields:
+        - name: "TraceID"
+          matcherRegex: "trace_id=(\\w+)"
+          url: "${JAEGER_URL}/trace/${__value.raw}"
+
+  - name: Tempo
+    type: tempo
+    access: proxy
+    url: ${TEMPO_URL}
+    editable: false
+    jsonData:
+      tracesToLogs:
+        datasourceUid: "loki"
+        tags: ['job', 'instance']
+        mappedTags: [{ key: 'merchant_id', value: 'merchant' }]
+        mapTagNamesEnabled: true
+        spanStartTimeShift: "1h"
+        spanEndTimeShift: "1h"
+        filterByTraceID: true
+        filterBySpanID: true

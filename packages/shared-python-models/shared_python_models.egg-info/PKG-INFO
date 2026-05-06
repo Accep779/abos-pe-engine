@@ -1,0 +1,10 @@
+Metadata-Version: 2.4
+Name: shared-python-models
+Version: 0.2.0
+Summary: Shared aBOS Python models, schemas, and middleware
+Requires-Dist: fastapi>=0.110.0
+Requires-Dist: pyjwt[crypto]>=2.8.0
+Requires-Dist: pydantic>=2.7.0
+Requires-Dist: pydantic-settings>=2.2.0
+Dynamic: requires-dist
+Dynamic: summary

@@ -1,0 +1,32 @@
+# Cephly Multi-Agents Railway Deployment Configuration
+# Platform: Railway.app (Managed Containers)
+# Strategy: MVP Production ($300-400/month)
+
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "backend/Dockerfile"
+
+[deploy]
+startCommand = "uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 4"
+healthcheckPath = "/health"
+healthcheckTimeout = 30
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 3
+
+# Resource allocation (Railway handles this, but we can specify)
+numReplicas = 2
+
+[deploy.env]
+# These will be overridden by Railway environment variables
+DEBUG = "false"
+APP_NAME = "Cephly Multi-Agents"
+# PORT is automatically set by Railway
+
+# Required external services (configured via Railway Dashboard):
+# - DATABASE_URL (Neon or Railway Postgres)
+# - REDIS_URL (Upstash or Railway Redis)
+# - ANTHROPIC_API_KEY
+# - SENTRY_DSN
+# - SECRET_KEY
+# - SHOPIFY_API_KEY
+# - SHOPIFY_API_SECRET

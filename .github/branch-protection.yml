@@ -1,0 +1,130 @@
+# Branch Protection Configuration for aBOS PE Engine
+# Apply these settings via GitHub UI or GitHub API
+# See: https://docs.github.com/en/rest/repos/branches
+# Also see BRANCH_PROTECTION.md for detailed instructions
+
+# ===========================================================================
+# MAIN BRANCH PROTECTION
+# ===========================================================================
+main:
+  # Require status checks to pass before merging
+  required_status_checks:
+    strict: true
+    contexts:
+      # Change detection
+      - "changes"
+      # Python services (matrix builds)
+      - "python-services (callum-voice-backend)"
+      - "python-services (cephly-temporal)"
+      - "python-services (vate-scraper)"
+      # Node.js services (matrix builds)
+      - "node-services (command-center)"
+      - "node-services (voltagent-service)"
+      # Shared package
+      - "shared-python-models"
+      # Security
+      - "security-scan"
+      # Integration
+      - "integration-tests"
+
+  # Require pull request reviews before merging
+  required_pull_request_reviews:
+    dismiss_stale_reviews: true
+    require_code_owner_reviews: true
+    required_approving_review_count: 2
+
+  # Require linear history
+  required_linear_history: true
+
+  # Allow specific actors to bypass branch protection
+  restrictions:
+    users: []
+    teams:
+      - "admin"
+      - "core-maintainers"
+
+  # Enforce admins follow rules
+  enforce_admins: true
+
+  # Allow force pushes (disable for production)
+  allow_force_pushes: false
+
+  # Allow deletions
+  allow_deletions: false
+
+  # Block force pushes
+  block_creations: false
+
+  # Required conversation resolution
+  required_conversation_resolution: true
+
+# ===========================================================================
+# MASTER BRANCH PROTECTION (Alias for main)
+# ===========================================================================
+master:
+  # Same as main - copy configuration
+  required_status_checks:
+    strict: true
+    contexts:
+      - "changes"
+      - "python-services (callum-voice-backend)"
+      - "python-services (cephly-temporal)"
+      - "python-services (vate-scraper)"
+      - "node-services (command-center)"
+      - "node-services (voltagent-service)"
+      - "shared-python-models"
+      - "security-scan"
+      - "integration-tests"
+
+  required_pull_request_reviews:
+    dismiss_stale_reviews: true
+    require_code_owner_reviews: true
+    required_approving_review_count: 2
+
+  required_linear_history: true
+  enforce_admins: true
+  allow_force_pushes: false
+  allow_deletions: false
+  required_conversation_resolution: true
+
+# ===========================================================================
+# DEVELOP BRANCH PROTECTION
+# ===========================================================================
+develop:
+  required_status_checks:
+    strict: true
+    contexts:
+      - "changes"
+      - "python-services (callum-voice-backend)"
+      - "python-services (cephly-temporal)"
+      - "python-services (vate-scraper)"
+      - "node-services (command-center)"
+      - "node-services (voltagent-service)"
+      - "security-scan"
+
+  required_pull_request_reviews:
+    dismiss_stale_reviews: true
+    required_approving_review_count: 1
+
+  required_linear_history: false
+  enforce_admins: false
+  allow_force_pushes: false
+  allow_deletions: false
+  required_conversation_resolution: true
+
+# ===========================================================================
+# FEATURE BRANCH PROTECTION (Pattern)
+# ===========================================================================
+feature/*:
+  required_status_checks:
+    strict: false
+    contexts:
+      - "changes"
+      - "security-scan"
+
+  required_pull_request_reviews:
+    required_approving_review_count: 0
+
+  enforce_admins: false
+  allow_force_pushes: true
+  allow_deletions: true

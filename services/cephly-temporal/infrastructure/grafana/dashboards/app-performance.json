@@ -1,0 +1,183 @@
+{
+  "dashboard": {
+    "title": "Cephly - Application Performance",
+    "uid": "cephly-app-performance",
+    "description": "Application-level metrics: agent execution, LLM usage, Celery tasks",
+    "tags": ["cephly", "application", "performance"],
+    "timezone": "browser",
+    "schemaVersion": 38,
+    "refresh": "30s",
+    "panels": [
+      {
+        "id": 1,
+        "title": "Agent Execution Rate",
+        "type": "stat",
+        "targets": [
+          {
+            "expr": "sum(rate(cephly_agent_executions_total[5m]))",
+            "legendFormat": "Executions/sec"
+          }
+        ],
+        "gridPos": {"h": 4, "w": 6, "x": 0, "y": 0},
+        "options": {
+          "colorMode": "value",
+          "graphMode": "area"
+        }
+      },
+      {
+        "id": 2,
+        "title": "Agent Success Rate",
+        "type": "stat",
+        "targets": [
+          {
+            "expr": "sum(rate(cephly_agent_executions_total{status=\"success\"}[5m])) / sum(rate(cephly_agent_executions_total[5m])) * 100",
+            "legendFormat": "Success %"
+          }
+        ],
+        "gridPos": {"h": 4, "w": 6, "x": 6, "y": 0},
+        "options": {
+          "colorMode": "value"
+        },
+        "fieldConfig": {
+          "defaults": {
+            "unit": "percent",
+            "thresholds": {
+              "steps": [
+                {"color": "red", "value": null},
+                {"color": "yellow", "value": 80},
+                {"color": "green", "value": 95}
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": 3,
+        "title": "LLM Requests/min",
+        "type": "stat",
+        "targets": [
+          {
+            "expr": "sum(rate(cephly_llm_requests_total[5m])) * 60",
+            "legendFormat": "Requests/min"
+          }
+        ],
+        "gridPos": {"h": 4, "w": 6, "x": 12, "y": 0}
+      },
+      {
+        "id": 4,
+        "title": "LLM Cost (Last Hour)",
+        "type": "stat",
+        "targets": [
+          {
+            "expr": "sum(increase(cephly_llm_cost_dollars[1h]))",
+            "legendFormat": "Cost ($)"
+          }
+        ],
+        "gridPos": {"h": 4, "w": 6, "x": 18, "y": 0},
+        "fieldConfig": {
+          "defaults": {
+            "unit": "currencyUSD"
+          }
+        }
+      },
+      {
+        "id": 5,
+        "title": "Agent Execution Duration",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.50, sum(rate(cephly_agent_execution_duration_seconds_bucket[5m])) by (le, agent_type))",
+            "legendFormat": "P50 {{agent_type}}"
+          },
+          {
+            "expr": "histogram_quantile(0.95, sum(rate(cephly_agent_execution_duration_seconds_bucket[5m])) by (le, agent_type))",
+            "legendFormat": "P95 {{agent_type}}"
+          }
+        ],
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 4},
+        "yaxes": [
+          {"format": "s", "label": "Seconds"}
+        ]
+      },
+      {
+        "id": 6,
+        "title": "LLM Latency by Model",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.95, sum(rate(cephly_llm_latency_seconds_bucket[5m])) by (le, model))",
+            "legendFormat": "P95 {{model}}"
+          }
+        ],
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 4},
+        "yaxes": [
+          {"format": "s", "label": "Seconds"}
+        ]
+      },
+      {
+        "id": 7,
+        "title": "Celery Task Execution",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "sum(rate(celery_task_total[5m])) by (task_name, state)",
+            "legendFormat": "{{task_name}} - {{state}}"
+          }
+        ],
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 12}
+      },
+      {
+        "id": 8,
+        "title": "Celery Task Duration",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.95, sum(rate(celery_task_duration_seconds_bucket[5m])) by (le, task_name))",
+            "legendFormat": "P95 {{task_name}}"
+          }
+        ],
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 12},
+        "yaxes": [
+          {"format": "s", "label": "Seconds"}
+        ]
+      },
+      {
+        "id": 9,
+        "title": "Agent Executions by Type",
+        "type": "piechart",
+        "targets": [
+          {
+            "expr": "sum(rate(cephly_agent_executions_total[1h])) by (agent_type)",
+            "legendFormat": "{{agent_type}}"
+          }
+        ],
+        "gridPos": {"h": 8, "w": 8, "x": 0, "y": 20}
+      },
+      {
+        "id": 10,
+        "title": "LLM Usage by Provider",
+        "type": "piechart",
+        "targets": [
+          {
+            "expr": "sum(rate(cephly_llm_requests_total[1h])) by (provider)",
+            "legendFormat": "{{provider}}"
+          }
+        ],
+        "gridPos": {"h": 8, "w": 8, "x": 8, "y": 20}
+      },
+      {
+        "id": 11,
+        "title": "LLM Cost by Merchant (Top 10)",
+        "type": "barchart",
+        "targets": [
+          {
+            "expr": "topk(10, sum(increase(cephly_llm_cost_dollars[1h])) by (merchant_id))",
+            "legendFormat": "{{merchant_id}}"
+          }
+        ],
+        "gridPos": {"h": 8, "w": 8, "x": 16, "y": 20}
+      }
+    ]
+  },
+  "overwrite": true
+}

@@ -1,0 +1,742 @@
+{
+  "title": "Cephly Multi-Agents Production Deployment",
+  "description": "Deploy the cephly_multiagnets AI-powered inventory clearance system to production with full monitoring, CI/CD, and operational readiness.",
+  "version": "1.0",
+  "status": "in_progress",
+  "items": [
+    {
+      "id": "1.1",
+      "title": "Sentry Error Tracking Integration",
+      "description": "Integrate Sentry SDK for error tracking and performance monitoring in both backend and frontend",
+      "priority": "critical",
+      "status": "pending",
+      "files": [
+        "backend/app/main.py",
+        "backend/app/config.py",
+        "frontend/next.config.js",
+        "frontend/pages/_app.tsx"
+      ],
+      "acceptance_criteria": [
+        "Sentry SDK integrated in backend (FastAPI)",
+        "Sentry SDK integrated in frontend (Next.js)",
+        "Error tracking for all uncaught exceptions",
+        "Performance monitoring for API endpoints",
+        "Release tracking integrated with CI/CD",
+        "Alert rules configured for critical errors"
+      ]
+    },
+    {
+      "id": "1.2",
+      "title": "Prometheus Metrics Collection",
+      "description": "Set up Prometheus metrics for application performance and business metrics",
+      "priority": "critical",
+      "status": "pending",
+      "files": [
+        "backend/app/main.py",
+        "backend/app/config.py",
+        "backend/app/services/metrics.py"
+      ],
+      "acceptance_criteria": [
+        "prometheus-fastapi-instrumentator integrated",
+        "Custom business metrics defined (campaigns, agents, LLM costs)",
+        "/metrics endpoint exposed",
+        "Database connection pool metrics",
+        "Redis metrics",
+        "Celery task metrics"
+      ]
+    },
+    {
+      "id": "1.3",
+      "title": "Grafana Dashboards and Alerting",
+      "description": "Create Grafana dashboards for system health, application performance, and business metrics",
+      "priority": "critical",
+      "status": "pending",
+      "files": [
+        "infrastructure/grafana/dashboards/system-health.json",
+        "infrastructure/grafana/dashboards/app-performance.json",
+        "infrastructure/grafana/dashboards/business-metrics.json",
+        "infrastructure/grafana/alerts/rules.yml"
+      ],
+      "acceptance_criteria": [
+        "Grafana dashboards created for system health",
+        "Application performance dashboard (latency, throughput, errors)",
+        "Business metrics dashboard (revenue, campaigns, inventory)",
+        "Agent performance dashboard",
+        "LLM usage dashboard",
+        "Alert rules for high error rate, latency, disk space"
+      ]
+    },
+    {
+      "id": "1.4",
+      "title": "Structured Logging with Loki",
+      "description": "Implement structured JSON logging with correlation IDs and log aggregation",
+      "priority": "high",
+      "status": "pending",
+      "files": [
+        "backend/app/services/logger.py",
+        "backend/app/main.py",
+        "backend/app/middleware/correlation.py"
+      ],
+      "acceptance_criteria": [
+        "Structured logging configured (JSON format)",
+        "Log levels: DEBUG, INFO, WARN, ERROR",
+        "Correlation IDs for request tracing",
+        "Loki or ELK stack configured",
+        "30-day log retention policy",
+        "Searchable logs by merchant_id, agent_type, request_id"
+      ]
+    },
+    {
+      "id": "1.5",
+      "title": "Distributed Tracing with OpenTelemetry",
+      "description": "Add distributed tracing across API, services, database, and external APIs",
+      "priority": "medium",
+      "status": "pending",
+      "files": [
+        "backend/app/services/tracing.py",
+        "backend/app/main.py",
+        "backend/requirements.txt"
+      ],
+      "acceptance_criteria": [
+        "OpenTelemetry integrated",
+        "Traces across API → Service → DB/Redis/External API",
+        "Agent workflow tracing (Temporal activities)",
+        "Frontend to backend trace propagation",
+        "10% trace sampling for production"
+      ]
+    },
+    {
+      "id": "2.1",
+      "title": "GitHub Actions CI Workflow",
+      "description": "Create CI workflow for pull request checks including tests, linting, and security scans",
+      "priority": "critical",
+      "status": "pending",
+      "files": [
+        ".github/workflows/ci.yml"
+      ],
+      "acceptance_criteria": [
+        "pytest for backend tests",
+        "jest for frontend tests",
+        "flake8 and eslint linting",
+        "mypy and tsc type checking",
+        "bandit and npm audit security scans",
+        "Docker build test"
+      ]
+    },
+    {
+      "id": "2.2",
+      "title": "GitHub Actions Staging Deployment",
+      "description": "Create CD workflow for automated staging deployment",
+      "priority": "critical",
+      "status": "pending",
+      "files": [
+        ".github/workflows/cd-staging.yml",
+        ".github/workflows/scripts/smoke-test.sh"
+      ],
+      "acceptance_criteria": [
+        "Build and push Docker images to registry",
+        "Run database migrations",
+        "Deploy to staging Kubernetes",
+        "Execute smoke tests",
+        "Notify on deployment status"
+      ]
+    },
+    {
+      "id": "2.3",
+      "title": "GitHub Actions Production Deployment",
+      "description": "Create CD workflow for production deployment with approval gates and blue-green deployment",
+      "priority": "critical",
+      "status": "pending",
+      "files": [
+        ".github/workflows/cd-production.yml"
+      ],
+      "acceptance_criteria": [
+        "Manual approval gate",
+        "Blue-green deployment strategy",
+        "Database migration with rollback plan",
+        "Post-deploy health checks",
+        "Sentry release creation",
+        "Slack notifications"
+      ]
+    },
+    {
+      "id": "2.4",
+      "title": "Container Registry and Image Optimization",
+      "description": "Set up GitHub Container Registry with multi-stage builds and vulnerability scanning",
+      "priority": "critical",
+      "status": "pending",
+      "files": [
+        "backend/Dockerfile",
+        "frontend/Dockerfile"
+      ],
+      "acceptance_criteria": [
+        "GitHub Container Registry (ghcr.io) configured",
+        "Multi-stage Docker builds optimized",
+        "Image tagging: sha, branch, semantic version",
+        "Trivy/Snyk vulnerability scanning",
+        "Cosign image signing"
+      ]
+    },
+    {
+      "id": "2.5",
+      "title": "Database Migration Automation",
+      "description": "Automate Alembic migrations in CI/CD with rollback capability",
+      "priority": "high",
+      "status": "pending",
+      "files": [
+        ".github/workflows/scripts/migrate-db.sh",
+        "backend/app/routers/health.py"
+      ],
+      "acceptance_criteria": [
+        "Alembic migrations run automatically in CI/CD",
+        "Migration dry-run in CI",
+        "Rollback strategy documented",
+        "Database backup before migration",
+        "Migration status in health endpoint"
+      ]
+    },
+    {
+      "id": "3.1",
+      "title": "Kubernetes Backend Deployment",
+      "description": "Create Kubernetes manifests for backend deployment with health checks and HPA",
+      "priority": "critical",
+      "status": "pending",
+      "files": [
+        "infrastructure/k8s/namespace.yml",
+        "infrastructure/k8s/backend/deployment.yml",
+        "infrastructure/k8s/backend/service.yml",
+        "infrastructure/k8s/backend/hpa.yml"
+      ],
+      "acceptance_criteria": [
+        "Namespace configured",
+        "3 replicas minimum",
+        "Resource limits: CPU 500m-1000m, Memory 512Mi-1Gi",
+        "Liveness probe (/health/live)",
+        "Readiness probe (/health/ready)",
+        "Startup probe for slow starts",
+        "Horizontal Pod Autoscaler (HPA)"
+      ]
+    },
+    {
+      "id": "3.2",
+      "title": "Kubernetes Frontend Deployment",
+      "description": "Create Kubernetes manifests for frontend deployment",
+      "priority": "critical",
+      "status": "pending",
+      "files": [
+        "infrastructure/k8s/frontend/deployment.yml",
+        "infrastructure/k8s/frontend/service.yml"
+      ],
+      "acceptance_criteria": [
+        "2 replicas minimum",
+        "Resource limits: CPU 100m-250m, Memory 128Mi-256Mi",
+        "Nginx configuration for static files",
+        "Health checks configured"
+      ]
+    },
+    {
+      "id": "3.3",
+      "title": "Kubernetes PostgreSQL StatefulSet",
+      "description": "Create Kubernetes manifests for PostgreSQL with persistence and backup",
+      "priority": "critical",
+      "status": "pending",
+      "files": [
+        "infrastructure/k8s/postgres/statefulset.yml",
+        "infrastructure/k8s/postgres/service.yml",
+        "infrastructure/k8s/postgres/backup-cronjob.yml"
+      ],
+      "acceptance_criteria": [
+        "Persistent Volume Claim (100Gi)",
+        "Backup sidecar container",
+        "Read replica configuration",
+        "Resource limits: CPU 500m-1000m, Memory 1Gi-2Gi"
+      ]
+    },
+    {
+      "id": "3.4",
+      "title": "Kubernetes Redis StatefulSet",
+      "description": "Create Kubernetes manifests for Redis with persistence",
+      "priority": "critical",
+      "status": "pending",
+      "files": [
+        "infrastructure/k8s/redis/statefulset.yml",
+        "infrastructure/k8s/redis/service.yml"
+      ],
+      "acceptance_criteria": [
+        "Persistent storage for queues",
+        "Memory limits: 256Mi-512Mi",
+        "Resource limits configured"
+      ]
+    },
+    {
+      "id": "3.5",
+      "title": "Kubernetes Temporal Server",
+      "description": "Create Kubernetes manifests for Temporal workflow server",
+      "priority": "critical",
+      "status": "pending",
+      "files": [
+        "infrastructure/k8s/temporal/server.yml"
+      ],
+      "acceptance_criteria": [
+        "Server + UI + Elasticsearch deployed",
+        "Persistence configured",
+        "Resource limits: CPU 500m-1000m, Memory 1Gi-2Gi"
+      ]
+    },
+    {
+      "id": "3.6",
+      "title": "Kubernetes Celery Workers",
+      "description": "Create Kubernetes manifests for Celery worker and beat scheduler",
+      "priority": "critical",
+      "status": "pending",
+      "files": [
+        "infrastructure/k8s/celery/worker.yml",
+        "infrastructure/k8s/celery/beat.yml"
+      ],
+      "acceptance_criteria": [
+        "Worker pods for background tasks",
+        "Beat scheduler pod for periodic tasks",
+        "Resource limits for workers: CPU 250m-500m, Memory 512Mi-1Gi",
+        "Resource limits for beat: CPU 100m-200m, Memory 256Mi-512Mi"
+      ]
+    },
+    {
+      "id": "3.7",
+      "title": "Kubernetes Secrets Management",
+      "description": "Set up External Secrets Operator for secure secret management",
+      "priority": "critical",
+      "status": "pending",
+      "files": [
+        "infrastructure/k8s/secrets/external-secrets.yml",
+        "docs/SECRET_MANAGEMENT.md"
+      ],
+      "acceptance_criteria": [
+        "External Secrets Operator or Sealed Secrets configured",
+        "Secrets stored in cloud provider (AWS/GCP/Azure)",
+        "No secrets in Git",
+        "Secret rotation process documented",
+        "Environment-specific credentials"
+      ]
+    },
+    {
+      "id": "3.8",
+      "title": "Kubernetes Ingress and SSL",
+      "description": "Configure NGINX Ingress with TLS certificates and rate limiting",
+      "priority": "critical",
+      "status": "pending",
+      "files": [
+        "infrastructure/k8s/ingress/nginx-ingress.yml",
+        "infrastructure/k8s/ingress/certificate.yml",
+        "infrastructure/k8s/ingress/rate-limit.yml"
+      ],
+      "acceptance_criteria": [
+        "NGINX Ingress Controller configured",
+        "TLS certificates via cert-manager + Let's Encrypt",
+        "Domains: api.cephly.com, app.cephly.com",
+        "Rate limiting at ingress level",
+        "CORS configuration",
+        "WAF rules (if applicable)"
+      ]
+    },
+    {
+      "id": "3.9",
+      "title": "Helm Charts (Optional)",
+      "description": "Create Helm charts for easier deployment management",
+      "priority": "medium",
+      "status": "pending",
+      "files": [
+        "infrastructure/helm/cephly/Chart.yaml",
+        "infrastructure/helm/cephly/values.yaml",
+        "infrastructure/helm/cephly/values-production.yaml",
+        "infrastructure/helm/cephly/templates/*.yaml"
+      ],
+      "acceptance_criteria": [
+        "Helm chart for application",
+        "Values files for dev, staging, production",
+        "Template for secrets",
+        "Chart dependencies"
+      ]
+    },
+    {
+      "id": "4.1",
+      "title": "Merge External Sales Channels",
+      "description": "Port eBay and Amazon channel integrations from cephly_ecom",
+      "priority": "high",
+      "status": "pending",
+      "files": [
+        "backend/app/channels/amazon.py",
+        "backend/app/channels/ebay.py",
+        "backend/app/channels/email.py",
+        "backend/app/channels/router.py",
+        "backend/app/channels/base.py"
+      ],
+      "acceptance_criteria": [
+        "eBay Trading API adapter implemented",
+        "Amazon SP-API adapter implemented",
+        "Channel router logic for inventory distribution",
+        "Multi-channel listing synchronization",
+        "Fee optimization by channel"
+      ]
+    },
+    {
+      "id": "4.2",
+      "title": "Merge Platform Adapters",
+      "description": "Port WooCommerce and BigCommerce adapters from cephly_ecom",
+      "priority": "medium",
+      "status": "pending",
+      "files": [
+        "backend/app/adapters/woocommerce.py",
+        "backend/app/adapters/bigcommerce.py",
+        "backend/app/adapters/factory.py"
+      ],
+      "acceptance_criteria": [
+        "Complete WooCommerce REST API adapter",
+        "Complete BigCommerce OAuth + webhooks",
+        "Platform-agnostic data model improvements",
+        "Adapter factory pattern"
+      ]
+    },
+    {
+      "id": "4.3",
+      "title": "Merge Advanced Reactivation Agent",
+      "description": "Port enhanced reactivation capabilities from inventory-clarence-",
+      "priority": "high",
+      "status": "pending",
+      "files": [
+        "backend/app/agents/reactivation.py",
+        "backend/app/models/merchant_journey.py",
+        "backend/app/services/journey_service.py"
+      ],
+      "acceptance_criteria": [
+        "Multi-touch journey orchestration (5+ stages)",
+        "Progressive offer escalation (15% -> 50%)",
+        "Cross-channel coordination (Email + SMS sync)",
+        "Engagement-based timing optimization",
+        "Merchant Journey tracking",
+        "Journey types: reactivation, abandoned_cart, post_purchase"
+      ]
+    },
+    {
+      "id": "4.4",
+      "title": "Merge Store DNA Analysis",
+      "description": "Port enhanced Store DNA capabilities from inventory-clarence-",
+      "priority": "medium",
+      "status": "pending",
+      "files": [
+        "backend/app/services/dna_service.py",
+        "backend/app/models/store_dna.py",
+        "backend/app/routers/dna.py"
+      ],
+      "acceptance_criteria": [
+        "Brand tone analysis via LLM",
+        "Industry classification (Fashion, Electronics, etc.)",
+        "AOV P50/P90 calculation",
+        "URL scraping for brand signals",
+        "Brand guide parsing (markdown support)",
+        "Identity description storage"
+      ]
+    },
+    {
+      "id": "4.5",
+      "title": "Merge Documentation",
+      "description": "Copy comprehensive documentation from cephly_ecom",
+      "priority": "medium",
+      "status": "pending",
+      "files": [
+        "docs/SYSTEM_BLUEPRINT.md",
+        "docs/PRODUCTION_CHECKLIST.md",
+        "docs/Skills System/*.md",
+        "docs/External Channels Implementation Plan.md",
+        "docs/Migration Guide.md"
+      ],
+      "acceptance_criteria": [
+        "SYSTEM_BLUEPRINT.md copied and updated",
+        "PRODUCTION_CHECKLIST.md copied",
+        "Skills System documentation merged",
+        "External Channels Plan merged",
+        "Migration Guide merged"
+      ]
+    },
+    {
+      "id": "5.1",
+      "title": "Create Incident Response Runbook",
+      "description": "Document incident response procedures and escalation paths",
+      "priority": "high",
+      "status": "pending",
+      "files": [
+        "docs/runbooks/INCIDENT_RESPONSE.md"
+      ],
+      "acceptance_criteria": [
+        "Incident severity classification",
+        "Response procedures by severity",
+        "Escalation paths defined",
+        "Communication templates",
+        "Post-incident review process"
+      ]
+    },
+    {
+      "id": "5.2",
+      "title": "Create Database Operations Runbook",
+      "description": "Document database backup, restore, and maintenance procedures",
+      "priority": "high",
+      "status": "pending",
+      "files": [
+        "docs/runbooks/DATABASE_OPERATIONS.md"
+      ],
+      "acceptance_criteria": [
+        "Backup procedures documented",
+        "Restore procedures with time estimates",
+        "Connection troubleshooting",
+        "Performance tuning guide",
+        "Migration rollback procedures"
+      ]
+    },
+    {
+      "id": "5.3",
+      "title": "Create Deployment Rollback Runbook",
+      "description": "Document rollback procedures for failed deployments",
+      "priority": "high",
+      "status": "pending",
+      "files": [
+        "docs/runbooks/DEPLOYMENT_ROLLBACK.md"
+      ],
+      "acceptance_criteria": [
+        "Blue-green rollback procedure",
+        "Database migration rollback",
+        "Rollback decision criteria",
+        "Communication during rollback",
+        "Post-rollback verification"
+      ]
+    },
+    {
+      "id": "5.4",
+      "title": "Create Scaling Runbook",
+      "description": "Document horizontal and vertical scaling procedures",
+      "priority": "high",
+      "status": "pending",
+      "files": [
+        "docs/runbooks/SCALING.md"
+      ],
+      "acceptance_criteria": [
+        "HPA scaling configuration",
+        "Manual scaling procedures",
+        "Database read replica scaling",
+        "Celery worker scaling",
+        "Cost implications of scaling"
+      ]
+    },
+    {
+      "id": "5.5",
+      "title": "Create Agent Debugging Runbook",
+      "description": "Document debugging procedures for AI agents",
+      "priority": "high",
+      "status": "pending",
+      "files": [
+        "docs/runbooks/AGENT_DEBUGGING.md"
+      ],
+      "acceptance_criteria": [
+        "Accessing agent thought logs",
+        "Replay agent conversations",
+        "Debug agent workflow failures",
+        "Test agent in isolation",
+        "Update agent prompts"
+      ]
+    },
+    {
+      "id": "5.6",
+      "title": "Disaster Recovery Plan",
+      "description": "Create comprehensive disaster recovery documentation",
+      "priority": "high",
+      "status": "pending",
+      "files": [
+        "docs/DISASTER_RECOVERY.md"
+      ],
+      "acceptance_criteria": [
+        "RPO < 1 hour defined",
+        "RTO < 4 hours defined",
+        "Automated hourly backups",
+        "Cross-region backup replication",
+        "Documented restore procedures",
+        "DR drill schedule"
+      ]
+    },
+    {
+      "id": "6.1",
+      "title": "Security Hardening - Network Policies",
+      "description": "Implement Kubernetes network policies and security configurations",
+      "priority": "critical",
+      "status": "pending",
+      "files": [
+        "infrastructure/k8s/security/network-policies.yml",
+        "infrastructure/k8s/security/rbac.yml"
+      ],
+      "acceptance_criteria": [
+        "Network policies configured",
+        "Pod security policies",
+        "RBAC configuration",
+        "Container scanning in CI/CD",
+        "Dependency vulnerability scanning",
+        "Security headers verified"
+      ]
+    },
+    {
+      "id": "6.2",
+      "title": "Database Performance Optimization",
+      "description": "Optimize database queries, add indexes, and configure connection pooling",
+      "priority": "high",
+      "status": "pending",
+      "files": [
+        "backend/app/models.py",
+        "backend/app/database.py"
+      ],
+      "acceptance_criteria": [
+        "Query performance analysis completed",
+        "Missing indexes added",
+        "N+1 queries eliminated",
+        "Connection pooling optimized",
+        "Read replica configuration",
+        "Query caching strategy"
+      ]
+    },
+    {
+      "id": "6.3",
+      "title": "Redis Caching Layer",
+      "description": "Implement Redis caching for product data and frequently accessed data",
+      "priority": "high",
+      "status": "pending",
+      "files": [
+        "backend/app/services/cache.py"
+      ],
+      "acceptance_criteria": [
+        "Redis caching layer for product data",
+        "Cache invalidation strategy",
+        "Store DNA caching",
+        "Campaign data caching",
+        "Cache hit/miss metrics"
+      ]
+    },
+    {
+      "id": "6.4",
+      "title": "Frontend Performance Optimization",
+      "description": "Optimize Next.js bundle, implement code splitting, and configure CDN",
+      "priority": "medium",
+      "status": "pending",
+      "files": [
+        "frontend/next.config.js",
+        "frontend/package.json"
+      ],
+      "acceptance_criteria": [
+        "Bundle size analysis completed",
+        "Code splitting implemented",
+        "Image optimization configured",
+        "CDN configuration",
+        "Core Web Vitals: LCP < 2.5s, FID < 100ms, CLS < 0.1"
+      ]
+    },
+    {
+      "id": "7.1",
+      "title": "Complete API Documentation",
+      "description": "Generate comprehensive OpenAPI/Swagger documentation",
+      "priority": "high",
+      "status": "pending",
+      "files": [
+        "docs/API.md",
+        "docs/WEBHOOKS.md",
+        "docs/postman-collection.json"
+      ],
+      "acceptance_criteria": [
+        "All endpoints documented with examples",
+        "Authentication documented",
+        "Error responses documented",
+        "Webhook documentation",
+        "Postman collection exported"
+      ]
+    },
+    {
+      "id": "7.2",
+      "title": "Create Architecture Diagrams",
+      "description": "Create comprehensive architecture and data flow diagrams",
+      "priority": "medium",
+      "status": "pending",
+      "files": [
+        "docs/diagrams/system-architecture.mmd",
+        "docs/diagrams/data-flow.mmd",
+        "docs/diagrams/agent-interactions.mmd",
+        "docs/diagrams/deployment.mmd"
+      ],
+      "acceptance_criteria": [
+        "System architecture diagram",
+        "Data flow diagrams",
+        "Agent interaction diagrams",
+        "Deployment architecture diagram",
+        "Network topology diagram"
+      ]
+    },
+    {
+      "id": "7.3",
+      "title": "Developer Onboarding Guide",
+      "description": "Create comprehensive developer setup and contribution guide",
+      "priority": "medium",
+      "status": "pending",
+      "files": [
+        "docs/DEVELOPMENT.md",
+        "docs/TESTING.md",
+        "CONTRIBUTING.md"
+      ],
+      "acceptance_criteria": [
+        "Developer setup instructions",
+        "Local development guide",
+        "Testing guide",
+        "Contribution guidelines",
+        "Code review checklist"
+      ]
+    },
+    {
+      "id": "8.1",
+      "title": "Penetration Testing",
+      "description": "Conduct security penetration testing and vulnerability assessment",
+      "priority": "critical",
+      "status": "pending",
+      "files": [],
+      "acceptance_criteria": [
+        "Third-party penetration test completed",
+        "Critical vulnerabilities remediated",
+        "Security scan passed",
+        "OWASP Top 10 addressed"
+      ]
+    },
+    {
+      "id": "8.2",
+      "title": "Load Testing",
+      "description": "Perform load testing to validate system handles 1000 concurrent users",
+      "priority": "high",
+      "status": "pending",
+      "files": [],
+      "acceptance_criteria": [
+        "Load test with 1000 concurrent users",
+        "Response time p95 < 2s",
+        "Error rate < 1%",
+        "Database handles load",
+        "HPA scales appropriately"
+      ]
+    },
+    {
+      "id": "8.3",
+      "title": "Final Production Deployment",
+      "description": "Execute final production deployment with all components",
+      "priority": "critical",
+      "status": "pending",
+      "files": [],
+      "acceptance_criteria": [
+        "All critical items complete",
+        "All high priority items complete",
+        "Monitoring dashboards active",
+        "CI/CD pipeline passing",
+        "Security audit passed",
+        "Load testing passed",
+        "Documentation complete",
+        "Runbooks tested"
+      ]
+    }
+  ]
+}

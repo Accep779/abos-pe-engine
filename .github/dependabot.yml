@@ -1,0 +1,171 @@
+# Dependabot Configuration
+# Automatically creates pull requests to update dependencies
+
+version: 2
+
+updates:
+  # ===========================================================================
+  # Python Dependencies
+  # ===========================================================================
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+    open-pull-requests-limit: 10
+    groups:
+      python-deps:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+    labels:
+      - "dependencies"
+      - "python"
+    commit-message:
+      prefix: "deps"
+      include: "scope"
+    reviewers:
+      - "abos-team/python"
+
+  - package-ecosystem: "pip"
+    directory: "/services/callum-voice/backend"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "python"
+      - "callum-voice"
+    commit-message:
+      prefix: "deps"
+      include: "scope"
+
+  - package-ecosystem: "pip"
+    directory: "/services/cephly-temporal/backend"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "python"
+      - "cephly-temporal"
+    commit-message:
+      prefix: "deps"
+      include: "scope"
+
+  - package-ecosystem: "pip"
+    directory: "/services/vate-scraper/backend"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "python"
+      - "vate-scraper"
+    commit-message:
+      prefix: "deps"
+      include: "scope"
+
+  # ===========================================================================
+  # Node.js Dependencies - Command Center
+  # ===========================================================================
+  - package-ecosystem: "npm"
+    directory: "/apps/command-center"
+    schedule:
+      interval: "weekly"
+      day: "tuesday"
+      time: "06:00"
+    open-pull-requests-limit: 10
+    groups:
+      nextjs-deps:
+        patterns:
+          - "next"
+          - "react"
+          - "react-dom"
+      ui-deps:
+        patterns:
+          - "@tanstack/*"
+          - "tailwind*"
+          - "clsx"
+          - "framer-motion"
+    labels:
+      - "dependencies"
+      - "node"
+      - "command-center"
+    commit-message:
+      prefix: "deps"
+      include: "scope"
+    reviewers:
+      - "abos-team/frontend"
+    ignore:
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+
+  # ===========================================================================
+  # Node.js Dependencies - VoltAgent Service
+  # ===========================================================================
+  - package-ecosystem: "npm"
+    directory: "/services/callum-voice/voltagent-service"
+    schedule:
+      interval: "weekly"
+      day: "tuesday"
+      time: "06:00"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "node"
+      - "voltagent-service"
+    commit-message:
+      prefix: "deps"
+      include: "scope"
+    reviewers:
+      - "abos-team/node"
+
+  # ===========================================================================
+  # GitHub Actions
+  # ===========================================================================
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "wednesday"
+      time: "06:00"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "github-actions"
+      - "ci-cd"
+    commit-message:
+      prefix: "ci"
+      include: "scope"
+    reviewers:
+      - "abos-team/devops"
+
+  # ===========================================================================
+  # Docker Dependencies
+  # ===========================================================================
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "thursday"
+      time: "06:00"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "docker"
+      - "infrastructure"
+    commit-message:
+      prefix: "docker"
+      include: "scope"
+    reviewers:
+      - "abos-team/devops"

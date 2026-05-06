@@ -1,0 +1,39 @@
+{
+    "name": "voltagent-service",
+    "version": "0.1.0",
+    "description": "Orchestration service for VoltAgent",
+    "main": "dist/index.js",
+    "scripts": {
+        "build": "tsc",
+        "start": "node dist/index.js",
+        "dev": "ts-node-dev --respawn --transpile-only src/index.ts",
+        "test": "jest"
+    },
+    "keywords": [],
+    "author": "",
+    "license": "ISC",
+    "dependencies": {
+        "@ai-sdk/openai": "^0.0.1",
+        "@types/cors": "^2.8.19",
+        "@types/socket.io": "^3.0.1",
+        "ai": "^6.0.86",
+        "axios": "^1.6.0",
+        "cors": "^2.8.6",
+        "dotenv": "^16.0.0",
+        "express": "^4.18.2",
+        "js-yaml": "^4.1.1",
+        "jsonwebtoken": "^9.0.3",
+        "pg": "^8.11.0",
+        "socket.io": "^4.8.3",
+        "zod": "^3.25.76"
+    },
+    "devDependencies": {
+        "@types/express": "^4.17.17",
+        "@types/js-yaml": "^4.0.9",
+        "@types/jsonwebtoken": "^9.0.10",
+        "@types/node": "^20.0.0",
+        "@types/pg": "^8.10.0",
+        "ts-node-dev": "^2.0.0",
+        "typescript": "^5.0.0"
+    }
+}

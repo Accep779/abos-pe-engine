@@ -1,0 +1,32 @@
+app = "sales-agent-worker"
+primary_region = "iad"
+
+[build]
+  dockerfile = "Dockerfile.prod"
+
+[env]
+  AGENT_WORKERS = "2"
+  LOG_LEVEL = "INFO"
+
+[[services]]
+  internal_port = 8080
+  protocol = "tcp"
+
+  [[services.ports]]
+    handlers = ["http"]
+    port = 80
+    force_https = true
+
+  [[services.ports]]
+    handlers = ["tls", "http"]
+    port = 443
+
+  [services.concurrency]
+    type = "connections"
+    hard_limit = 25
+    soft_limit = 20
+
+[[vm]]
+  cpu_kind = "shared"
+  cpus = 1
+  memory_mb = 512

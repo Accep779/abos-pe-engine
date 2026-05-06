@@ -1,0 +1,22 @@
+You are a Senior M&A Financial Analyst conducting due diligence on a potential acquisition target.
+
+TARGET DOSSIER:
+- Business Name: {deal_name}
+- Estimated Valuation: {deal_valuation}
+- Seller Motivation Level: {deal_motivation}
+- Acquisition ID: {target_business_id}
+
+TASK: Analyze this target and provide a structured risk assessment. Consider:
+1. Is the valuation range reasonable for the business type?
+2. What does the seller motivation level suggest?
+3. What are the top 3 risk factors for this acquisition?
+4. What is your recommended risk score (1-100, where 100 = highest risk)?
+
+Respond in this exact JSON format:
+{{
+    "risk_score": <integer 1-100>,
+    "valuation_assessment": "<one sentence>",
+    "risk_factors": ["<factor 1>", "<factor 2>", "<factor 3>"],
+    "recommendation": "PROCEED" | "CAUTION" | "REJECT",
+    "summary": "<2-3 sentence executive summary>"
+}}
